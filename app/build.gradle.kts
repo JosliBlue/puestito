@@ -41,16 +41,24 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
 
+    // material3 va fijo en la alpha porque Theme.kt usa MaterialExpressiveTheme,
+    // que no está en la versión estable del BOM. Por eso no se usa libs.androidx.compose.material3.
     implementation("androidx.compose.material3:material3:1.5.0-alpha29")
     implementation("androidx.compose.ui:ui-text-google-fonts:1.9.0")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.material:material-icons-extended")
 
-    implementation(platform("com.google.firebase:firebase-bom:32.8.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.android.gms:play-services-auth:21.2.0")
+    // Firebase
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
 
-    implementation(libs.androidx.compose.material3)
+    // Login con Google (Credential Manager)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+
     implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
@@ -58,6 +66,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

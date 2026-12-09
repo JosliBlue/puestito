@@ -1,4 +1,4 @@
-package com.josliblue.puestito.features.sales
+package com.josliblue.puestito.ui.sales
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,14 +8,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun SalesScreen(
-    contentPadding: PaddingValues
+    contentPadding: PaddingValues,
+    viewModel: SalesViewModel = viewModel(factory = SalesViewModel.Factory)
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -29,7 +35,7 @@ fun SalesScreen(
             style = MaterialTheme.typography.headlineLarge
         )
         Text(
-            text = "Aquí podrás registrar y consultar tus ventas.",
+            text = uiState.mensaje,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 8.dp)
         )

@@ -10,3 +10,7 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# Firestore convierte documentos a estas clases por reflexión (toObject).
+# Sin esto, R8 puede renombrar o quitar campos y constructores en release.
+-keep class com.josliblue.puestito.data.model.** { *; }

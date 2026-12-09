@@ -1,4 +1,4 @@
-package com.josliblue.puestito.features
+package com.josliblue.puestito.ui.main
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -17,15 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.josliblue.puestito.features.cash.PettyCashScreen
-import com.josliblue.puestito.features.inventory.InventoryScreen
-import com.josliblue.puestito.features.sales.SalesScreen
-import com.josliblue.puestito.ui.theme.PuestitoTheme
+import com.josliblue.puestito.ui.cash.PettyCashScreen
+import com.josliblue.puestito.ui.inventory.InventoryScreen
+import com.josliblue.puestito.ui.sales.SalesScreen
 
 private const val INVENTORY_ROUTE = "inventory"
 private const val SALES_ROUTE = "sales"
@@ -39,9 +37,7 @@ private data class MainDestination(
 )
 
 @Composable
-fun MainScreen(
-    onSignOut: () -> Unit
-) {
+fun MainScreen() {
     val navController = rememberNavController()
     val destinations = listOf(
         MainDestination(
@@ -127,25 +123,8 @@ fun MainScreen(
                 SalesScreen(contentPadding = innerPadding)
             }
             composable(PETTY_CASH_ROUTE) {
-                PettyCashScreen(
-                    contentPadding = innerPadding,
-                    onSignOut = onSignOut
-                )
+                PettyCashScreen(contentPadding = innerPadding)
             }
         }
-    }
-}
-
-@Preview(
-    showBackground = true,
-)
-//@Preview(
-//    showBackground = true,
-//    uiMode = Configuration.UI_MODE_NIGHT_YES
-//)
-@Composable
-fun MainScreenPreview() {
-    PuestitoTheme {
-        MainScreen(onSignOut = {})
     }
 }
