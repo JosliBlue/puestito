@@ -59,6 +59,11 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
 
+    // Fotos: subida a Cloudinary y carga de imágenes con Coil
+    implementation(libs.cloudinary.android.core)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
     implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)

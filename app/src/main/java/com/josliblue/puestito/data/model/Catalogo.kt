@@ -37,6 +37,12 @@ data class Producto(
     val stock: Int = 0,
     /** Último valorCompra / cantidadEnPack. */
     val costoUnitario: Double = 0.0,
+    /** El menor costo por unidad entre sus precios de compra (0 si no tiene precios). */
+    val mejorCostoUnitario: Double = 0.0,
+    /** Tienda donde está ese mejor costo ("" si no tiene precios). */
+    val mejorCostoTiendaID: String = "",
+    /** URL https de la foto en Cloudinary ("" = sin foto). */
+    val fotoUrl: String = "",
     val activo: Boolean = true,
 )
 

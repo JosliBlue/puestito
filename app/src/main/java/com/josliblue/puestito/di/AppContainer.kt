@@ -4,8 +4,15 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.josliblue.puestito.data.FirestorePaths
 import com.josliblue.puestito.data.auth.GoogleCredentialProvider
+import com.josliblue.puestito.data.fotos.CloudinaryUploader
+import com.josliblue.puestito.data.fotos.FotoProcesador
 import com.josliblue.puestito.data.repository.AuthRepository
+import com.josliblue.puestito.data.repository.CategoriaRepository
+import com.josliblue.puestito.data.repository.ProductoRepository
+import com.josliblue.puestito.data.repository.TiendaRepository
+import com.josliblue.puestito.data.repository.TransaccionRepository
 import com.josliblue.puestito.data.repository.UsuarioRepository
 
 /**
@@ -32,6 +39,26 @@ class AppContainer(context: Context) {
     val usuarioRepository = UsuarioRepository(firestore)
 
     val authRepository = AuthRepository(auth, credentialManager)
+
+    /**
+     * Rutas de Firestore del usuario con sesión iniciada.
+     * Se llama en cada lectura o escritura, así siempre usa el uid actual.
+     * @throws IllegalStateException si no hay sesión.
+     */
+    fun rutas(): FirestorePaths =
+        FirestorePaths(firestore, checkNotNull(auth.currentUser?.uid) { "No hay sesión iniciada" })
+
+    val tiendaRepository = TiendaRepository(::rutas)
+
+    val categoriaRepository = CategoriaRepository(::rutas)
+
+    val productoRepository = ProductoRepository(firestore, ::rutas)
+
+    val transaccionRepository = TransaccionRepository(::rutas)
+
+    val fotoProcesador = FotoProcesador(context.applicationContext)
+
+    val cloudinaryUploader = CloudinaryUploader()
 
     companion object {
         /**
