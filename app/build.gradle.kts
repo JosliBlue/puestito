@@ -51,6 +51,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:21.2.0")
 
     implementation(libs.androidx.compose.material3)
+    implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)

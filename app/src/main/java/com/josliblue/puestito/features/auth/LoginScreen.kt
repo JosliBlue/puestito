@@ -36,7 +36,9 @@ import com.josliblue.puestito.ui.theme.PuestitoTheme
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun LoginScreen() {
+fun LoginScreen(
+    onSignInSuccess: () -> Unit = {}
+) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
@@ -98,6 +100,7 @@ fun LoginScreen() {
                         "¡Bienvenido! Inicio de sesión exitoso",
                         Toast.LENGTH_SHORT
                     ).show()
+                    onSignInSuccess()
                 },
                 onSignInFailed = { exception ->
                     // Aquí muestras un mensaje de error al usuario
