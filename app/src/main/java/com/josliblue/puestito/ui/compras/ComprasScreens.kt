@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.compras
 
+import androidx.compose.material3.ButtonDefaults
+import com.josliblue.puestito.ui.common.rememberHapticos
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,9 +82,11 @@ fun NuevaCompraScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
@@ -112,7 +116,7 @@ fun NuevaCompraScreen(
                         modos.forEachIndexed { i, (modo, texto) ->
                             SegmentedButton(
                                 selected = uiState.borrador.modo == modo,
-                                onClick = { viewModel.elegirModo(modo) },
+                                onClick = { hapticos.seleccionar(); viewModel.elegirModo(modo) },
                                 shape = SegmentedButtonDefaults.itemShape(i, modos.size),
                             ) { Text(texto) }
                         }
@@ -223,7 +227,7 @@ private fun ColumnScope.FormularioCompra(
                     Text("${b.lineas.size} productos", style = MaterialTheme.typography.bodyMedium)
                     Text(uiState.total.comoMoneda(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
-                Button(onClick = viewModel::registrarCompra) { Text("Registrar compra") }
+                Button(onClick = viewModel::registrarCompra, shapes = ButtonDefaults.shapes()) { Text("Registrar compra") }
             }
         }
     }
@@ -254,6 +258,7 @@ private fun DialogoLineaCompra(
     onAgregar: (Presentacion, String, String, String) -> Boolean,
 ) {
     val producto = edicion.producto
+    val hapticos = rememberHapticos()
     var presentacion by rememberSaveable(producto.id) { mutableStateOf(Presentacion.UNIDAD) }
     var pack by rememberSaveable(producto.id) { mutableStateOf("12") }
     var cantidad by rememberSaveable(producto.id) { mutableStateOf("1") }
@@ -306,7 +311,7 @@ private fun DialogoLineaCompra(
                     opciones.forEachIndexed { i, (pres, texto) ->
                         SegmentedButton(
                             selected = presentacion == pres,
-                            onClick = { presentacion = pres },
+                            onClick = { hapticos.seleccionar(); presentacion = pres },
                             shape = SegmentedButtonDefaults.itemShape(i, opciones.size),
                         ) { Text(texto) }
                     }
@@ -371,6 +376,7 @@ private fun FormularioGasto(uiState: NuevaCompraUiState, viewModel: NuevaCompraV
                     monto = ""
                 }
             },
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth()
         ) { Text("Registrar gasto") }
     }
@@ -386,9 +392,11 @@ fun HistorialComprasScreen(
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var porAnular by remember { mutableStateOf<Transaccion?>(null) }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
@@ -453,7 +461,8 @@ fun HistorialComprasScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.anular(t); porAnular = null }) {
+                // La vibración de "listo" llega con el aviso "… anulada".
+                TextButton(onClick = { viewModel.anular(t); porAnular = null }, shapes = ButtonDefaults.shapes()) {
                     Text("Anular", color = MaterialTheme.colorScheme.error)
                 }
             },

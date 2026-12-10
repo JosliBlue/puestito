@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.producto
 
+import androidx.compose.material3.ButtonDefaults
+import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -91,15 +93,18 @@ fun ProductoScreen(
     var confirmarEliminar by remember { mutableStateOf(false) }
     // null = cerrado; Precio con id "" = nuevo.
     var precioEditando by remember { mutableStateOf<Precio?>(null) }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(uiState.mensaje) {
         uiState.mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
     }
     LaunchedEffect(uiState.listo) {
-        if (uiState.listo) onVolver()
+        // Guardado (o eliminado): vibración de "listo" y se vuelve atrás.
+        if (uiState.listo) { hapticos.confirmar(); onVolver() }
     }
 
     Scaffold(
@@ -177,7 +182,11 @@ fun ProductoScreen(
                 )
             }
 
-            Button(onClick = viewModel::guardar, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = viewModel::guardar,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text("Guardar")
             }
 
@@ -235,7 +244,8 @@ fun ProductoScreen(
 
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
-                    onClick = { viewModel.cambiarActivo(!producto.activo) },
+                    onClick = { hapticos.toque(); viewModel.cambiarActivo(!producto.activo) },
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(if (producto.activo) "Desactivar producto" else "Reactivar producto")
@@ -271,7 +281,7 @@ fun ProductoScreen(
                 TextButton(onClick = {
                     confirmarEliminar = false
                     viewModel.eliminar()
-                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+                }, shapes = ButtonDefaults.shapes()) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") }
@@ -451,6 +461,7 @@ private fun DialogoPrecio(
     onGuardar: (tiendaId: String, presentacion: Presentacion, cantidad: String, valor: String) -> Unit,
 ) {
     val esNuevo = precio.id.isEmpty()
+    val hapticos = rememberHapticos()
     var tiendaId by remember { mutableStateOf(precio.tiendaID) }
     var presentacion by remember { mutableStateOf(precio.presentacion) }
     var cantidad by remember { mutableStateOf(if (esNuevo) "" else precio.cantidadEnPack.toString()) }
@@ -484,7 +495,7 @@ private fun DialogoPrecio(
                     Presentacion.entries.forEach { opcion ->
                         FilterChip(
                             selected = presentacion == opcion,
-                            onClick = { presentacion = opcion },
+                            onClick = { hapticos.seleccionar(); presentacion = opcion },
                             label = { Text(opcion.name) }
                         )
                     }
@@ -507,7 +518,7 @@ private fun DialogoPrecio(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onGuardar(tiendaId, presentacion, cantidad, valor) }) { Text("Guardar") }
+            TextButton(onClick = { onGuardar(tiendaId, presentacion, cantidad, valor) }, shapes = ButtonDefaults.shapes()) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )

@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.cash
 
+import androidx.compose.material3.ButtonDefaults
+import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,12 +77,23 @@ fun PettyCashScreen(
     val snackbar = remember { SnackbarHostState() }
     var dialogoCerrar by rememberSaveable { mutableStateOf(false) }
     var dialogoTerminar by rememberSaveable { mutableStateOf(false) }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
+    }
+    // Vibración de "listo" cuando de verdad se abre o cierra una semana o temporada
+    // (si faltaba un dato, el aviso del snackbar vibra como error).
+    val claveCaja = "${uiState.temporada?.id}|${uiState.semanaAbierta?.id}"
+    var claveAnterior by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(claveCaja, uiState.cargando) {
+        if (uiState.cargando) return@LaunchedEffect
+        if (claveAnterior != null && claveAnterior != claveCaja) hapticos.confirmar()
+        claveAnterior = claveCaja
     }
 
     Box(Modifier.fillMaxSize().padding(contentPadding)) {
@@ -153,11 +166,11 @@ fun PettyCashScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (semana != null) {
-                            Button(onClick = { dialogoCerrar = true }, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                                 Text("Cerrar semana ${semana.numero}")
                             }
                         }
-                        OutlinedButton(onClick = { dialogoTerminar = true }, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                             Text("Terminar temporada")
                         }
                     }
@@ -344,6 +357,9 @@ private fun DialogoTerminarTemporada(
     onConfirmar: () -> Unit,
 ) {
     if (semanaAbierta != null || cierre == null) {
+        // No se puede terminar todavía: vibración de "rechazo".
+        val hapticos = rememberHapticos()
+        LaunchedEffect(Unit) { hapticos.rechazar() }
         AlertDialog(
             onDismissRequest = onCerrar,
             title = { Text("Terminar temporada") },
@@ -380,7 +396,7 @@ private fun DialogoTerminarTemporada(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onConfirmar) { Text("Terminar temporada") } },
+        confirmButton = { TextButton(onClick = onConfirmar, shapes = ButtonDefaults.shapes()) { Text("Terminar temporada") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )
 }
@@ -404,7 +420,11 @@ private fun TarjetaAbrir(
             Text(explicacion, style = MaterialTheme.typography.bodyMedium)
             CampoMonto("Fondo inicial (efectivo en caja)", fondo) { fondo = it }
             CampoMonto("Inventario inicial", inventario, nota = notaInventario) { inventario = it }
-            Button(onClick = { onAbrir(fondo, inventario) }, modifier = Modifier.fillMaxWidth()) { Text(boton) }
+            Button(
+                onClick = { onAbrir(fondo, inventario) },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(boton) }
         }
     }
 }
@@ -468,7 +488,7 @@ private fun DialogoCerrarSemana(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }) { Text("Cerrar semana") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }, shapes = ButtonDefaults.shapes()) { Text("Cerrar semana") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )
 }

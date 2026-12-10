@@ -5,7 +5,16 @@ package com.josliblue.puestito.ui.sales
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +39,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -57,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -70,10 +82,12 @@ import coil3.compose.AsyncImage
 import com.josliblue.puestito.data.model.FormaPago
 import com.josliblue.puestito.data.model.Producto
 import com.josliblue.puestito.data.repository.nombreCompleto
+import com.josliblue.puestito.ui.common.rememberHapticos
 import com.josliblue.puestito.util.comoMoneda
 import com.josliblue.puestito.util.miniaturaCloudinary
 
 private val Redondeo = RoundedCornerShape(24.dp)
+private val RedondeoPresionado = RoundedCornerShape(12.dp)
 
 /**
  * Nueva venta, versión rápida: pantalla completa, sin buscador ni flecha (se sale con "atrás" del sistema).
@@ -89,9 +103,11 @@ fun NuevaVentaScreen(
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var hojaFiar by rememberSaveable { mutableStateOf(false) }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
@@ -121,14 +137,14 @@ fun NuevaVentaScreen(
                         item {
                             FilterChip(
                                 selected = uiState.categoriaId.isEmpty(),
-                                onClick = { viewModel.elegirCategoria("") },
+                                onClick = { hapticos.seleccionar(); viewModel.elegirCategoria("") },
                                 label = { Text("Todas") }
                             )
                         }
                         items(uiState.categorias, key = { it.id }) { c ->
                             FilterChip(
                                 selected = uiState.categoriaId == c.id,
-                                onClick = { viewModel.elegirCategoria(c.id) },
+                                onClick = { hapticos.seleccionar(); viewModel.elegirCategoria(c.id) },
                                 label = { Text(c.nombre) }
                             )
                         }
@@ -139,9 +155,12 @@ fun NuevaVentaScreen(
                     Productos(
                         productos = uiState.productos,
                         cantidades = uiState.carrito.cantidades,
-                        onMas = viewModel::agregar,
-                        onMenos = viewModel::quitar,
-                        onQuitarTodo = { id -> viewModel.cambiarCantidad(id, -(uiState.carrito.cantidades[id] ?: 0)) },
+                        onMas = { id -> hapticos.sumar(); viewModel.agregar(id) },
+                        onMenos = { id -> hapticos.toque(); viewModel.quitar(id) },
+                        onQuitarTodo = { id ->
+                            if ((uiState.carrito.cantidades[id] ?: 0) > 0) hapticos.largo()
+                            viewModel.cambiarCantidad(id, -(uiState.carrito.cantidades[id] ?: 0))
+                        },
                         modifier = Modifier.weight(4f)
                     )
                 }
@@ -149,9 +168,10 @@ fun NuevaVentaScreen(
                 val hayAlgo = uiState.lineas.isNotEmpty()
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
+                        // La vibración de "listo" llega con el aviso "Venta registrada" (o la de error si falla).
                         onClick = { viewModel.cobrarCon(FormaPago.EFECTIVO) },
                         enabled = hayAlgo,
-                        shape = Redondeo,
+                        shapes = ButtonDefaults.shapes(shape = Redondeo, pressedShape = RedondeoPresionado),
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -160,9 +180,9 @@ fun NuevaVentaScreen(
                         }
                     }
                     FilledTonalButton(
-                        onClick = { hojaFiar = true },
+                        onClick = { hapticos.toque(); hojaFiar = true },
                         enabled = hayAlgo,
-                        shape = Redondeo,
+                        shapes = ButtonDefaults.shapes(shape = Redondeo, pressedShape = RedondeoPresionado),
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -188,7 +208,9 @@ fun NuevaVentaScreen(
         )
     }
 
-    if (uiState.carrito.confirmarSinStock.isNotEmpty()) {
+    val faltaStock = uiState.carrito.confirmarSinStock.isNotEmpty()
+    LaunchedEffect(faltaStock) { if (faltaStock) hapticos.rechazar() }
+    if (faltaStock) {
         AlertDialog(
             onDismissRequest = viewModel::cancelarConfirmacion,
             title = { Text("No alcanza el stock") },
@@ -203,7 +225,7 @@ fun NuevaVentaScreen(
                 TextButton(onClick = {
                     viewModel.cancelarConfirmacion()
                     viewModel.cobrar(aunqueFalteStock = true)
-                }) { Text("Vender igual") }
+                }, shapes = ButtonDefaults.shapes()) { Text("Vender igual") }
             },
             dismissButton = { TextButton(onClick = viewModel::cancelarConfirmacion) { Text("Revisar") } },
         )
@@ -281,10 +303,21 @@ private fun CeldaProducto(
     modifier: Modifier = Modifier,
 ) {
     val enCarrito = cantidad > 0
+    // Al presionar, el cuadro se encoge un poco con el resorte del tema (Material 3 Expressive).
+    val interaccion = remember { MutableInteractionSource() }
+    val presionado by interaccion.collectIsPressedAsState()
+    val escala by animateFloatAsState(
+        targetValue = if (presionado) 0.95f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "escalaCelda"
+    )
     Surface(
         shape = Redondeo,
         color = if (enCarrito) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.clip(Redondeo).combinedClickable(onClick = onMas, onLongClick = onQuitarTodo)
+        modifier = modifier
+            .graphicsLayer { scaleX = escala; scaleY = escala }
+            .clip(Redondeo)
+            .combinedClickable(interactionSource = interaccion, indication = androidx.compose.foundation.LocalIndication.current, onClick = onMas, onLongClick = onQuitarTodo)
     ) {
         Box(Modifier.fillMaxSize()) {
             val conFoto = producto.fotoUrl.isNotEmpty()
@@ -329,7 +362,7 @@ private fun CeldaProducto(
                 }
             }
             if (enCarrito) {
-                FilledTonalIconButton(onClick = onMenos, modifier = Modifier.align(Alignment.TopStart).padding(6.dp)) {
+                FilledTonalIconButton(onClick = onMenos, shapes = IconButtonDefaults.shapes(), modifier = Modifier.align(Alignment.TopStart).padding(6.dp)) {
                     Icon(Icons.Filled.Remove, contentDescription = "Quitar uno")
                 }
                 Surface(
@@ -338,12 +371,23 @@ private fun CeldaProducto(
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            "$cantidad",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
+                        // El número sube al sumar y baja al restar.
+                        AnimatedContent(
+                            targetState = cantidad,
+                            transitionSpec = {
+                                val dir = if (targetState > initialState) 1 else -1
+                                (slideInVertically { h -> dir * h / 2 } + fadeIn()) togetherWith
+                                    (slideOutVertically { h -> -dir * h / 2 } + fadeOut())
+                            },
+                            label = "contador"
+                        ) { n ->
+                            Text(
+                                "$n",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -368,7 +412,7 @@ private fun HojaFiar(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            OutlinedButton(onClick = { dialogoNuevo = true }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            OutlinedButton(onClick = { dialogoNuevo = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Nuevo cliente")

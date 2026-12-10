@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.sales
 
+import androidx.compose.material3.ButtonDefaults
+import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,9 +91,11 @@ fun HistorialVentasScreen(
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var ventaPorAnular by remember { mutableStateOf<Transaccion?>(null) }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
@@ -129,7 +133,7 @@ fun HistorialVentasScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.anular(venta); ventaPorAnular = null }) {
+                TextButton(onClick = { viewModel.anular(venta); ventaPorAnular = null }, shapes = ButtonDefaults.shapes()) {
                     Text("Anular", color = MaterialTheme.colorScheme.error)
                 }
             },

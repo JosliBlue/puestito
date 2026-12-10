@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.clientes
 
+import androidx.compose.material3.ButtonDefaults
+import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +76,7 @@ fun ClientesScreen(
     viewModel: ClientesViewModel = viewModel(factory = ClientesViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val hapticos = rememberHapticos()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -115,7 +118,7 @@ fun ClientesScreen(
                     )
                     FilterChip(
                         selected = uiState.mostrarInactivos,
-                        onClick = { viewModel.mostrarInactivos(!uiState.mostrarInactivos) },
+                        onClick = { hapticos.seleccionar(); viewModel.mostrarInactivos(!uiState.mostrarInactivos) },
                         label = { Text("Ver inactivos") }
                     )
                 }
@@ -163,14 +166,16 @@ fun ClienteScreen(
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var dialogoAbono by rememberSaveable { mutableStateOf(false) }
+    val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
         mensaje?.let {
+            hapticos.segunMensaje(it)
             snackbar.showSnackbar(it)
             viewModel.mensajeMostrado()
         }
     }
-    LaunchedEffect(uiState.listo) { if (uiState.listo) onVolver() }
+    LaunchedEffect(uiState.listo) { if (uiState.listo) { hapticos.confirmar(); onVolver() } }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -206,7 +211,7 @@ fun ClienteScreen(
                             FiltroFiados.PAGADOS to "Pagados",
                             FiltroFiados.TODOS to "Todos",
                         ).forEach { (f, texto) ->
-                            FilterChip(selected = uiState.filtro == f, onClick = { viewModel.elegirFiltro(f) }, label = { Text(texto) })
+                            FilterChip(selected = uiState.filtro == f, onClick = { hapticos.seleccionar(); viewModel.elegirFiltro(f) }, label = { Text(texto) })
                         }
                     }
                 }
@@ -262,7 +267,7 @@ private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
             Text(uiState.saldo.comoMoneda(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             if (debe) {
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onAbonar, enabled = uiState.semana != null, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
                     Text("Registrar abono")
                 }
                 if (uiState.semana == null) {
@@ -290,7 +295,7 @@ private fun FormularioCliente(form: FormCliente, onCambio: (FormCliente) -> Unit
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedButton(onClick = onGuardar, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
             Text(if (esNuevo) "Crear cliente" else "Guardar datos")
         }
     }
@@ -368,7 +373,7 @@ private fun DialogoAbono(
                 Text("Entra como ingreso en efectivo de la semana abierta.", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(monto) }) { Text("Registrar") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, shapes = ButtonDefaults.shapes()) { Text("Registrar") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )
 }

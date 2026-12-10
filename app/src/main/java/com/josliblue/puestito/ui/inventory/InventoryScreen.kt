@@ -2,6 +2,9 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.runtime.snapshotFlow
+import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -150,6 +153,13 @@ fun InventoryScreen(
         // Deslizar hacia abajo desde arriba recarga. La cuadrícula llena toda la pantalla,
         // así que se puede arrastrar aunque esté vacía o con el buscador abierto.
         val estadoRecarga = rememberPullToRefreshState()
+        // Vibra una vez cuando el gesto pasa el umbral (al soltar, recarga).
+        val hapticos = rememberHapticos()
+        LaunchedEffect(estadoRecarga) {
+            snapshotFlow { estadoRecarga.distanceFraction >= 1f }
+                .distinctUntilChanged()
+                .collect { pasado -> if (pasado && !uiState.refrescando) hapticos.umbral() }
+        }
         PullToRefreshBox(
             isRefreshing = uiState.refrescando,
             onRefresh = viewModel::recargar,
@@ -443,12 +453,13 @@ private fun ChipsCategorias(
     onSeleccionar: (String) -> Unit,
 ) {
     val opciones = listOf(TODAS_LAS_CATEGORIAS to "Todos") + categorias
+    val hapticos = rememberHapticos()
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(opciones, key = { it.first }) { (id, nombre) ->
             val activa = id == seleccionada
             FilterChip(
                 selected = activa,
-                onClick = { onSeleccionar(id) },
+                onClick = { hapticos.seleccionar(); onSeleccionar(id) },
                 label = { Text(nombre) },
                 leadingIcon = if (activa) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
