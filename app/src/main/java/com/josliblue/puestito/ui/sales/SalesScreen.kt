@@ -79,76 +79,6 @@ import com.josliblue.puestito.util.miniaturaCloudinary
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** Terminal de venta: buscar productos, armar el carrito y cobrar. Se abre desde "Nueva venta". */
-@Composable
-fun NuevaVentaScreen(
-    onVolver: () -> Unit,
-    viewModel: SalesViewModel = viewModel(factory = SalesViewModel.Factory)
-) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    var hojaCobro by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(mensaje) {
-        mensaje?.let {
-            snackbar.showSnackbar(it)
-            viewModel.mensajeMostrado()
-        }
-    }
-
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text("Nueva venta") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when {
-                uiState.cargando -> LoadingIndicator(Modifier.align(Alignment.Center))
-                uiState.semana == null -> SinSemana()
-                else -> Vender(uiState, viewModel, onCobrar = { hojaCobro = true })
-            }
-        }
-    }
-
-    // Al registrar la venta el carrito queda vacío: se cierra la hoja de cobro.
-    LaunchedEffect(uiState.lineas.isEmpty()) {
-        if (uiState.lineas.isEmpty()) hojaCobro = false
-    }
-
-    if (hojaCobro && uiState.lineas.isNotEmpty()) {
-        HojaCobro(uiState, viewModel, onCerrar = { hojaCobro = false })
-    }
-
-    if (uiState.carrito.confirmarSinStock.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = viewModel::cancelarConfirmacion,
-            title = { Text("No alcanza el stock") },
-            text = {
-                Text(
-                    "Estos productos no tienen stock suficiente:\n• " +
-                        uiState.carrito.confirmarSinStock.joinToString("\n• ") +
-                        "\n\nSi vendes igual, el stock quedará negativo. Revisa tu inventario después."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.cancelarConfirmacion()
-                    viewModel.cobrar(aunqueFalteStock = true)
-                    hojaCobro = false
-                }) { Text("Vender igual") }
-            },
-            dismissButton = { TextButton(onClick = viewModel::cancelarConfirmacion) { Text("Revisar") } },
-        )
-    }
-}
-
 /** Todas las ventas de la semana, con su total y la opción de anular. Se abre desde "Ver todos". */
 @Composable
 fun HistorialVentasScreen(
@@ -418,7 +348,7 @@ private fun HojaCobro(uiState: SalesUiState, viewModel: SalesViewModel, onCerrar
 }
 
 @Composable
-private fun DialogoNuevoCliente(onCerrar: () -> Unit, onCrear: (String, String, String) -> Unit) {
+internal fun DialogoNuevoCliente(onCerrar: () -> Unit, onCrear: (String, String, String) -> Unit) {
     var nombres by rememberSaveable { mutableStateOf("") }
     var apellidos by rememberSaveable { mutableStateOf("") }
     var telefono by rememberSaveable { mutableStateOf("") }

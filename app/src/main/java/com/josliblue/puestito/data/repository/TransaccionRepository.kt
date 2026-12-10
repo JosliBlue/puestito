@@ -27,4 +27,8 @@ class TransaccionRepository(private val rutas: () -> FirestorePaths) {
     /** Transacciones de una semana (sin índice compuesto: solo un filtro de igualdad). */
     fun observarDeSeccion(seccionId: String): Flow<List<Transaccion>> =
         observarLista(Transaccion::class.java) { rutas().transacciones().whereEqualTo("seccionID", seccionId) }
+
+    /** Transacciones de toda una temporada (solo igualdad, sin índices nuevos). */
+    fun observarDeTemporada(temporadaId: String): Flow<List<Transaccion>> =
+        observarLista(Transaccion::class.java) { rutas().transacciones().whereEqualTo("temporadaID", temporadaId) }
 }

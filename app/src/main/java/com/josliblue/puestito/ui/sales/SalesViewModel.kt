@@ -162,16 +162,21 @@ class SalesViewModel(
     }
 
     /** Crea un cliente rápido y lo deja elegido en la venta. */
-    fun crearCliente(nombres: String, apellidos: String, telefono: String) {
-        if (nombres.isBlank()) return avisar("Escribe el nombre del cliente.")
+    fun crearCliente(nombres: String, apellidos: String, telefono: String): String? {
+        if (nombres.isBlank()) {
+            avisar("Escribe el nombre del cliente.")
+            return null
+        }
         try {
             val (id, tarea) = clienteRepository.crear(nombres, apellidos, telefono)
             tarea.addOnFailureListener { e -> Log.e(TAG, "Error creando cliente", e); avisar("No se pudo crear el cliente.") }
             clienteNuevo = Cliente(id = id, nombres = nombres.trim(), apellidos = apellidos.trim())
             elegirCliente(id)
+            return id
         } catch (e: IllegalStateException) {
             Log.e(TAG, "Error creando cliente", e)
             avisar("No se pudo crear el cliente.")
+            return null
         }
     }
 
@@ -188,7 +193,7 @@ class SalesViewModel(
         val semana = estado.semana ?: return avisar("Abre una semana en Caja chica para poder vender.")
         val lineas = estado.lineas.filter { it.cantidad > 0 }
         if (lineas.isEmpty()) return avisar("Agrega al menos un producto.")
-        val car = estado.carrito
+        val car = carrito.value
         val cliente = estado.clientes.firstOrNull { it.id == car.clienteId }
             ?: clienteNuevo?.takeIf { it.id == car.clienteId }
         if (car.formaPago == FormaPago.FIADO && cliente == null) return avisar("Para fiar, elige un cliente.")
@@ -206,6 +211,12 @@ class SalesViewModel(
         carrito.value = Carrito()
         busqueda.value = ""
         avisar("Venta registrada: ${total.comoMoneda()}")
+    }
+
+    /** Cobra en una sola acción: en efectivo, o fiado a [clienteId]. */
+    fun cobrarCon(forma: FormaPago, clienteId: String = "") {
+        carrito.update { it.copy(formaPago = forma, clienteId = clienteId) }
+        cobrar()
     }
 
     fun anular(venta: Transaccion) {

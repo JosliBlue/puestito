@@ -14,6 +14,7 @@ data class Temporada(
     val inventarioInicial: Double = 0.0,
     val fondoFinal: Double? = null,
     val inventarioFinal: Double? = null,
+    val ahorros: Double? = null,
     val ganancia: Double? = null,
 )
 

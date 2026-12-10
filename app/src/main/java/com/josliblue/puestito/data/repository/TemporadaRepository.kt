@@ -4,11 +4,13 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.josliblue.puestito.data.CierreTemporada
 import com.josliblue.puestito.data.FirestorePaths
 import com.josliblue.puestito.data.model.Estado
 import com.josliblue.puestito.data.model.ResumenSeccion
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.Temporada
+import com.josliblue.puestito.data.observarDocumento
 import com.josliblue.puestito.data.observarLista
 import com.josliblue.puestito.util.Dinero
 import kotlinx.coroutines.flow.Flow
@@ -29,6 +31,30 @@ class TemporadaRepository(
         observarLista(Temporada::class.java) {
             rutas().temporadas().whereEqualTo("estado", Estado.ABIERTA.name)
         }.map { it.maxByOrNull { t -> t.fechaInicio?.seconds ?: Long.MAX_VALUE } }
+
+    /** Una temporada por id (para el reporte de una temporada cerrada). */
+    fun observarTemporada(id: String): Flow<Temporada?> =
+        observarDocumento(Temporada::class.java) { rutas().temporadas().document(id) }
+
+    /** Temporadas cerradas, de la más nueva a la más vieja (orden aquí: sin índice compuesto). */
+    fun observarCerradas(): Flow<List<Temporada>> =
+        observarLista(Temporada::class.java) {
+            rutas().temporadas().whereEqualTo("estado", Estado.CERRADA.name)
+        }.map { lista -> lista.sortedByDescending { it.fechaInicio?.seconds ?: 0L } }
+
+    /** Termina la temporada y guarda su cierre. */
+    fun cerrarTemporada(temporadaId: String, cierre: CierreTemporada): Task<Void> =
+        rutas().temporadas().document(temporadaId).set(
+            mapOf(
+                "estado" to Estado.CERRADA.name,
+                "fechaFin" to FieldValue.serverTimestamp(),
+                "fondoFinal" to cierre.fondoFinal,
+                "ahorros" to cierre.ahorros,
+                "inventarioFinal" to cierre.inventarioFinal,
+                "ganancia" to cierre.ganancia,
+            ),
+            SetOptions.merge(),
+        )
 
     /** La semana abierta, o null. */
     fun observarSeccionAbierta(): Flow<Seccion?> =

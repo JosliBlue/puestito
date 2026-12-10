@@ -7,15 +7,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.android.gms.tasks.Task
+import com.josliblue.puestito.data.CierreTemporada
 import com.josliblue.puestito.data.InicioSemana
 import com.josliblue.puestito.data.MovimientosSemana
+import com.josliblue.puestito.data.PuntoSemana
 import com.josliblue.puestito.data.calcularResumen
+import com.josliblue.puestito.data.cierreTemporada
 import com.josliblue.puestito.data.efectivoEsperado
 import com.josliblue.puestito.data.flujoAnterior
 import com.josliblue.puestito.data.inicioSiguienteSemana
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.Temporada
 import com.josliblue.puestito.data.movimientosDe
+import com.josliblue.puestito.data.puntosSemanas
 import com.josliblue.puestito.data.repository.AuthRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
 import com.josliblue.puestito.data.repository.TemporadaRepository
@@ -54,6 +58,12 @@ data class PettyCashUiState(
 ) {
     val efectivoEsperado: Double
         get() = semanaAbierta?.let { efectivoEsperado(it.fondoInicial, movimientos) } ?: 0.0
+
+    /** Semanas en orden para los gráficos; la abierta va al final con sus movimientos en vivo. */
+    val puntos: List<PuntoSemana> by lazy { puntosSemanas(semanas, semanaAbierta, movimientos) }
+
+    /** Lo que se guardaría al terminar la temporada ahora (null si no hay semanas cerradas). */
+    val cierre: CierreTemporada? by lazy { cierreTemporada(semanas) }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,7 +86,6 @@ class PettyCashViewModel(
 
     private val movimientos = semanaAbierta.flatMapLatest { s ->
         if (s == null) flowOf(MovimientosSemana())
-        // Los abonos de fiados se sumarán en la Fase 5.
         else transaccionRepository.observarDeSeccion(s.id).map { movimientosDe(it) }
     }
 
@@ -133,6 +142,16 @@ class PettyCashViewModel(
         if (ahorros > contado) return avisar("Los ahorros no pueden ser más que el efectivo contado.")
         val resumen = calcularResumen(semana, estado.movimientos, contado, ahorros, inventario, estado.flujoAnterior)
         escribir("No se pudo cerrar la semana.") { temporadaRepository.cerrarSeccion(semana.id, resumen) }
+    }
+
+    /** Cierra la temporada con el fondo final, el inventario final y la ganancia total. */
+    fun terminarTemporada() {
+        val estado = uiState.value
+        val temporada = estado.temporada ?: return
+        val abierta = estado.semanaAbierta
+        if (abierta != null) return avisar("Cierra la semana ${abierta.numero} antes de terminar la temporada.")
+        val cierre = estado.cierre ?: return avisar("Cierra al menos una semana antes de terminar la temporada.")
+        escribir("No se pudo terminar la temporada.") { temporadaRepository.cerrarTemporada(temporada.id, cierre) }
     }
 
     fun mensajeMostrado() {

@@ -32,6 +32,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.josliblue.puestito.ui.cash.PettyCashScreen
+import com.josliblue.puestito.ui.cash.ReporteTemporadaScreen
+import com.josliblue.puestito.ui.cash.TemporadasScreen
 import com.josliblue.puestito.ui.catalogo.CategoriasScreen
 import com.josliblue.puestito.ui.catalogo.TiendasScreen
 import com.josliblue.puestito.ui.clientes.ClienteScreen
@@ -50,6 +52,11 @@ import com.josliblue.puestito.ui.sales.VentasScreen
 private const val INVENTORY_ROUTE = "inventory"
 private const val SALES_ROUTE = "sales"
 private const val PETTY_CASH_ROUTE = "petty_cash"
+
+// Pantallas que se abren desde Caja chica.
+private const val REPORTE_ROUTE = "caja/reporte"
+private const val TEMPORADAS_ROUTE = "caja/temporadas"
+private const val TEMPORADA_ROUTE = "caja/temporadas/{temporadaId}"
 
 // Pantallas que se abren desde Inventario.
 private const val PRODUCTO_ROUTE = "producto/{${ProductoViewModel.ARG_PRODUCTO_ID}}"
@@ -75,6 +82,7 @@ private fun pestana(ruta: String?): String? = when (ruta) {
     NUEVA_COMPRA_ROUTE, HISTORIAL_COMPRAS_ROUTE -> INVENTORY_ROUTE
     NUEVA_VENTA_ROUTE, HISTORIAL_VENTAS_ROUTE, DEUDORES_ROUTE,
     CLIENTES_ROUTE, CLIENTE_ROUTE -> SALES_ROUTE
+    REPORTE_ROUTE, TEMPORADAS_ROUTE, TEMPORADA_ROUTE -> PETTY_CASH_ROUTE
     else -> ruta
 }
 
@@ -168,7 +176,7 @@ fun MainScreen() {
             }
         },
         bottomBar = {
-            NavigationBar {
+            if (rutaReal != NUEVA_VENTA_ROUTE) NavigationBar {
                 destinations.forEach { destination ->
                     NavigationBarItem(
                         selected = currentRoute == destination.route,
@@ -239,10 +247,9 @@ fun MainScreen() {
             }
             // Estas pantallas traen su propio Scaffold con los insets normales: se les quita
             // el espacio de la barra inferior y la barra de estado que ya da este Scaffold.
+            // Nueva venta ocupa toda la pantalla (sin barra de abajo); se sale con "atrás" del sistema.
             composable(NUEVA_VENTA_ROUTE) {
-                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
-                    NuevaVentaScreen(onVolver = { navController.popBackStack(SALES_ROUTE, inclusive = false) })
-                }
+                NuevaVentaScreen()
             }
             composable(HISTORIAL_VENTAS_ROUTE) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
@@ -275,7 +282,35 @@ fun MainScreen() {
                 }
             }
             composable(PETTY_CASH_ROUTE) {
-                PettyCashScreen(contentPadding = innerPadding)
+                PettyCashScreen(
+                    contentPadding = innerPadding,
+                    onReportes = { navController.navigate(REPORTE_ROUTE) },
+                    onTemporadas = { navController.navigate(TEMPORADAS_ROUTE) },
+                )
+            }
+            composable(REPORTE_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    ReporteTemporadaScreen(temporadaId = null, onVolver = { navController.popBackStack() })
+                }
+            }
+            composable(TEMPORADAS_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    TemporadasScreen(
+                        onVolver = { navController.popBackStack() },
+                        onAbrirTemporada = { id -> navController.navigate("caja/temporadas/$id") },
+                    )
+                }
+            }
+            composable(
+                route = TEMPORADA_ROUTE,
+                arguments = listOf(navArgument("temporadaId") { type = NavType.StringType })
+            ) { entrada ->
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    ReporteTemporadaScreen(
+                        temporadaId = entrada.arguments?.getString("temporadaId"),
+                        onVolver = { navController.popBackStack() },
+                    )
+                }
             }
         }
     }
