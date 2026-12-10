@@ -1,6 +1,6 @@
 package com.josliblue.puestito.ui.main
 
-import com.josliblue.puestito.ui.common.rememberHapticos
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Inventory2
@@ -143,8 +143,6 @@ fun MainScreen() {
     val currentRoute = pestana(rutaReal)
 
     /** Cambia de pestaña igual que la barra inferior (guarda y restaura el estado de cada una). */
-    val hapticos = rememberHapticos()
-
     fun irAPestana(ruta: String) {
         navController.navigate(ruta) {
             popUpTo(INVENTORY_ROUTE) {
@@ -161,12 +159,9 @@ fun MainScreen() {
                 destinations.forEach { destination ->
                     NavigationBarItem(
                         selected = currentRoute == destination.route,
-                        onClick = {
-                            if (currentRoute != destination.route) hapticos.seleccionar()
-                            irAPestana(destination.route)
-                        },
+                        onClick = { irAPestana(destination.route) },
                         icon = { destination.icon(currentRoute == destination.route) },
-                        label = { Text(destination.label) }
+                        label = { Text(destination.label) }, modifier = Modifier.expresivo()
                     )
                 }
             }

@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +108,7 @@ fun HistorialVentasScreen(
             TopAppBar(
                 title = { Text("Ventas de la semana") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }
@@ -133,11 +134,11 @@ fun HistorialVentasScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.anular(venta); ventaPorAnular = null }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = { viewModel.anular(venta); ventaPorAnular = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) {
                     Text("Anular", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { ventaPorAnular = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { ventaPorAnular = null }, modifier = Modifier.expresivo()) { Text("Cancelar") } },
         )
     }
 }
@@ -199,8 +200,8 @@ private fun Vender(uiState: SalesUiState, viewModel: SalesViewModel, onCobrar: (
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    TextButton(onClick = viewModel::vaciar) { Text("Vaciar") }
-                    Button(onClick = onCobrar) { Text("Cobrar") }
+                    TextButton(onClick = viewModel::vaciar, modifier = Modifier.expresivo()) { Text("Vaciar") }
+                    Button(onClick = onCobrar, modifier = Modifier.expresivo()) { Text("Cobrar") }
                 }
             }
         }
@@ -212,7 +213,7 @@ private fun FilaProducto(producto: Producto, cantidad: Int, onMas: () -> Unit, o
     val enCarrito = cantidad > 0
     Card(
         onClick = onMas,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.expresivo().then(Modifier.fillMaxWidth()),
         colors = if (enCarrito) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
         else CardDefaults.cardColors()
     ) {
@@ -232,14 +233,14 @@ private fun FilaProducto(producto: Producto, cantidad: Int, onMas: () -> Unit, o
                 }
             }
             if (enCarrito) {
-                FilledTonalIconButton(onClick = onMenos) { Icon(Icons.Filled.Remove, contentDescription = "Quitar uno") }
+                FilledTonalIconButton(onClick = onMenos, modifier = Modifier.expresivo()) { Icon(Icons.Filled.Remove, contentDescription = "Quitar uno") }
                 Text(
                     "$cantidad",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )
             }
-            FilledTonalIconButton(onClick = onMas) { Icon(Icons.Filled.Add, contentDescription = "Agregar uno") }
+            FilledTonalIconButton(onClick = onMas, modifier = Modifier.expresivo()) { Icon(Icons.Filled.Add, contentDescription = "Agregar uno") }
         }
     }
 }
@@ -286,11 +287,11 @@ private fun HojaCobro(uiState: SalesUiState, viewModel: SalesViewModel, onCerrar
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    FilledTonalIconButton(onClick = { viewModel.quitar(linea.producto.id) }) {
+                    FilledTonalIconButton(onClick = { viewModel.quitar(linea.producto.id) }, modifier = Modifier.expresivo()) {
                         Icon(Icons.Filled.Remove, contentDescription = "Quitar uno")
                     }
                     Text("${linea.cantidad}", modifier = Modifier.padding(horizontal = 8.dp))
-                    FilledTonalIconButton(onClick = { viewModel.agregar(linea.producto.id) }) {
+                    FilledTonalIconButton(onClick = { viewModel.agregar(linea.producto.id) }, modifier = Modifier.expresivo()) {
                         Icon(Icons.Filled.Add, contentDescription = "Agregar uno")
                     }
                     Text(
@@ -314,6 +315,7 @@ private fun HojaCobro(uiState: SalesUiState, viewModel: SalesViewModel, onCerrar
                         selected = car.formaPago == forma,
                         onClick = { viewModel.elegirFormaPago(forma) },
                         shape = SegmentedButtonDefaults.itemShape(i, formas.size),
+                        modifier = Modifier.expresivo(),
                     ) { Text(texto) }
                 }
             }
@@ -326,7 +328,7 @@ private fun HojaCobro(uiState: SalesUiState, viewModel: SalesViewModel, onCerrar
                 seleccionado = car.clienteId,
                 onSeleccionar = viewModel::elegirCliente,
             )
-            OutlinedButton(onClick = { dialogoCliente = true }) {
+            OutlinedButton(onClick = { dialogoCliente = true }, modifier = Modifier.expresivo()) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Nuevo cliente")
@@ -337,7 +339,7 @@ private fun HojaCobro(uiState: SalesUiState, viewModel: SalesViewModel, onCerrar
                     viewModel.cobrar()
                     // Si la venta se registró, el carrito queda vacío y la hoja se cierra sola.
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
             ) { Text("Registrar venta de ${uiState.total.comoMoneda()}") }
             Spacer(Modifier.size(16.dp))
         }
@@ -366,8 +368,8 @@ internal fun DialogoNuevoCliente(onCerrar: () -> Unit, onCrear: (String, String,
                 OutlinedTextField(telefono, { telefono = it }, label = { Text("Teléfono (opcional)") }, singleLine = true)
             }
         },
-        confirmButton = { TextButton(onClick = { onCrear(nombres, apellidos, telefono) }, enabled = nombres.isNotBlank()) { Text("Crear") } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onCrear(nombres, apellidos, telefono) }, enabled = nombres.isNotBlank(), modifier = Modifier.expresivo(enabled = nombres.isNotBlank())) { Text("Crear") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 
@@ -439,7 +441,7 @@ private fun FilaVenta(venta: Transaccion, onAnular: (Transaccion) -> Unit) {
                     textDecoration = tachado
                 )
                 if (!venta.anulada && venta.tipo != TipoTransaccion.ABONO) {
-                    TextButton(onClick = { onAnular(venta) }) { Text("Anular") }
+                    TextButton(onClick = { onAnular(venta) }, modifier = Modifier.expresivo()) { Text("Anular") }
                 }
             }
         }

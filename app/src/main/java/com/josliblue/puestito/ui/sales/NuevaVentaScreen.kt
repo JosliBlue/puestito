@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,10 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -137,15 +134,15 @@ fun NuevaVentaScreen(
                         item {
                             FilterChip(
                                 selected = uiState.categoriaId.isEmpty(),
-                                onClick = { hapticos.seleccionar(); viewModel.elegirCategoria("") },
-                                label = { Text("Todas") }
+                                onClick = { viewModel.elegirCategoria("") },
+                                label = { Text("Todas") }, modifier = Modifier.expresivo()
                             )
                         }
                         items(uiState.categorias, key = { it.id }) { c ->
                             FilterChip(
                                 selected = uiState.categoriaId == c.id,
-                                onClick = { hapticos.seleccionar(); viewModel.elegirCategoria(c.id) },
-                                label = { Text(c.nombre) }
+                                onClick = { viewModel.elegirCategoria(c.id) },
+                                label = { Text(c.nombre) }, modifier = Modifier.expresivo()
                             )
                         }
                     }
@@ -155,8 +152,8 @@ fun NuevaVentaScreen(
                     Productos(
                         productos = uiState.productos,
                         cantidades = uiState.carrito.cantidades,
-                        onMas = { id -> hapticos.sumar(); viewModel.agregar(id) },
-                        onMenos = { id -> hapticos.toque(); viewModel.quitar(id) },
+                        onMas = viewModel::agregar,
+                        onMenos = viewModel::quitar,
                         onQuitarTodo = { id ->
                             if ((uiState.carrito.cantidades[id] ?: 0) > 0) hapticos.largo()
                             viewModel.cambiarCantidad(id, -(uiState.carrito.cantidades[id] ?: 0))
@@ -172,7 +169,7 @@ fun NuevaVentaScreen(
                         onClick = { viewModel.cobrarCon(FormaPago.EFECTIVO) },
                         enabled = hayAlgo,
                         shapes = ButtonDefaults.shapes(shape = Redondeo, pressedShape = RedondeoPresionado),
-                        modifier = Modifier.weight(1f).fillMaxHeight()
+                        modifier = Modifier.expresivo(enabled = hayAlgo, escalar = false).then(Modifier.weight(1f).fillMaxHeight())
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Vender", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -180,10 +177,10 @@ fun NuevaVentaScreen(
                         }
                     }
                     FilledTonalButton(
-                        onClick = { hapticos.toque(); hojaFiar = true },
+                        onClick = { hojaFiar = true },
                         enabled = hayAlgo,
                         shapes = ButtonDefaults.shapes(shape = Redondeo, pressedShape = RedondeoPresionado),
-                        modifier = Modifier.weight(1f).fillMaxHeight()
+                        modifier = Modifier.expresivo(enabled = hayAlgo, escalar = false).then(Modifier.weight(1f).fillMaxHeight())
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Fiar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -225,9 +222,9 @@ fun NuevaVentaScreen(
                 TextButton(onClick = {
                     viewModel.cancelarConfirmacion()
                     viewModel.cobrar(aunqueFalteStock = true)
-                }, shapes = ButtonDefaults.shapes()) { Text("Vender igual") }
+                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Vender igual") }
             },
-            dismissButton = { TextButton(onClick = viewModel::cancelarConfirmacion) { Text("Revisar") } },
+            dismissButton = { TextButton(onClick = viewModel::cancelarConfirmacion, modifier = Modifier.expresivo()) { Text("Revisar") } },
         )
     }
 }
@@ -303,21 +300,13 @@ private fun CeldaProducto(
     modifier: Modifier = Modifier,
 ) {
     val enCarrito = cantidad > 0
-    // Al presionar, el cuadro se encoge un poco con el resorte del tema (Material 3 Expressive).
-    val interaccion = remember { MutableInteractionSource() }
-    val presionado by interaccion.collectIsPressedAsState()
-    val escala by animateFloatAsState(
-        targetValue = if (presionado) 0.95f else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "escalaCelda"
-    )
+    // La vibración y el "apretón" al presionar vienen de la indicación global (IndicacionExpressive).
     Surface(
         shape = Redondeo,
         color = if (enCarrito) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
-            .graphicsLayer { scaleX = escala; scaleY = escala }
             .clip(Redondeo)
-            .combinedClickable(interactionSource = interaccion, indication = androidx.compose.foundation.LocalIndication.current, onClick = onMas, onLongClick = onQuitarTodo)
+            .combinedClickable(onClick = onMas, onLongClick = onQuitarTodo)
     ) {
         Box(Modifier.fillMaxSize()) {
             val conFoto = producto.fotoUrl.isNotEmpty()
@@ -362,7 +351,7 @@ private fun CeldaProducto(
                 }
             }
             if (enCarrito) {
-                FilledTonalIconButton(onClick = onMenos, shapes = IconButtonDefaults.shapes(), modifier = Modifier.align(Alignment.TopStart).padding(6.dp)) {
+                FilledTonalIconButton(onClick = onMenos, shapes = IconButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.align(Alignment.TopStart).padding(6.dp))) {
                     Icon(Icons.Filled.Remove, contentDescription = "Quitar uno")
                 }
                 Surface(
@@ -412,7 +401,7 @@ private fun HojaFiar(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            OutlinedButton(onClick = { dialogoNuevo = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            OutlinedButton(onClick = { dialogoNuevo = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth().padding(vertical = 8.dp))) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Nuevo cliente")

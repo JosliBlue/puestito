@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.ui.common.expresivo
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,11 +97,11 @@ fun VentasScreen(
             TopAppBar(
                 title = { Text("Ventas") },
                 actions = {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones") }
+                    IconButton(onClick = { menu = true }, modifier = Modifier.expresivo()) { Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Ventas de la semana") }, onClick = { menu = false; onVerVentas() })
-                        DropdownMenuItem(text = { Text("Deudores") }, onClick = { menu = false; onVerDeudores() })
-                        DropdownMenuItem(text = { Text("Clientes") }, onClick = { menu = false; onVerClientes() })
+                        DropdownMenuItem(text = { Text("Ventas de la semana") }, onClick = { menu = false; onVerVentas() }, modifier = Modifier.expresivo())
+                        DropdownMenuItem(text = { Text("Deudores") }, onClick = { menu = false; onVerDeudores() }, modifier = Modifier.expresivo())
+                        DropdownMenuItem(text = { Text("Clientes") }, onClick = { menu = false; onVerClientes() }, modifier = Modifier.expresivo())
                     }
                 },
                 windowInsets = WindowInsets(0),
@@ -156,7 +157,7 @@ private fun TarjetaNuevaVenta(habilitada: Boolean, onClick: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = Modifier.fillMaxWidth().height(160.dp)
+        modifier = Modifier.expresivo(enabled = habilitada).then(Modifier.fillMaxWidth().height(160.dp))
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -188,7 +189,7 @@ private fun <T> Seccion(
             Icon(icono, contentDescription = null, tint = colorIcono, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onVerTodos) { Text("Ver todos") }
+            TextButton(onClick = onVerTodos, modifier = Modifier.expresivo()) { Text("Ver todos") }
         }
         OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             if (filas.isEmpty()) {
@@ -339,7 +340,7 @@ fun DeudoresScreen(
             TopAppBar(
                 title = { Text("Deudores") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }

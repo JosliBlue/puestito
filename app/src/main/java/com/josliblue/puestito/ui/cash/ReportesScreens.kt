@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,7 +55,7 @@ fun ReporteTemporadaScreen(
             TopAppBar(
                 title = { Text(if (temporadaId == null) "Reporte de la temporada" else "Temporada cerrada") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }
@@ -178,7 +179,7 @@ fun TemporadasScreen(
             TopAppBar(
                 title = { Text("Temporadas anteriores") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }

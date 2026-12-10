@@ -1,5 +1,6 @@
 package com.josliblue.puestito.ui.common
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,7 +59,7 @@ fun Selector(
                     onClick = {
                         onSeleccionar(opcion.valor)
                         abierto = false
-                    }
+                    }, modifier = Modifier.expresivo()
                 )
             }
         }

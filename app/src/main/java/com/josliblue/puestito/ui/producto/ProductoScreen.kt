@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.producto
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -115,7 +116,7 @@ fun ProductoScreen(
             TopAppBar(
                 title = { Text(if (uiState.esNuevo) "Nuevo producto" else "Editar producto") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) {
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
@@ -185,7 +186,7 @@ fun ProductoScreen(
             Button(
                 onClick = viewModel::guardar,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
             ) {
                 Text("Guardar")
             }
@@ -203,7 +204,7 @@ fun ProductoScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            TextButton(onClick = { dialogoStock = true }) { Text("Ajustar stock") }
+                            TextButton(onClick = { dialogoStock = true }, modifier = Modifier.expresivo()) { Text("Ajustar stock") }
                         }
                     }
                 }
@@ -214,7 +215,7 @@ fun ProductoScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Precios de compra", style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = { precioEditando = Precio() }) { Text("Agregar") }
+                    TextButton(onClick = { precioEditando = Precio() }, modifier = Modifier.expresivo()) { Text("Agregar") }
                 }
                 if (uiState.precios.isEmpty()) {
                     Text(
@@ -230,10 +231,10 @@ fun ProductoScreen(
                         supportingContent = { Text(textoPrecio(precio)) },
                         trailingContent = {
                             Row {
-                                IconButton(onClick = { precioEditando = precio }) {
+                                IconButton(onClick = { precioEditando = precio }, modifier = Modifier.expresivo()) {
                                     Icon(Icons.Filled.Edit, contentDescription = "Editar precio")
                                 }
-                                IconButton(onClick = { viewModel.eliminarPrecio(precio.id) }) {
+                                IconButton(onClick = { viewModel.eliminarPrecio(precio.id) }, modifier = Modifier.expresivo()) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Quitar precio")
                                 }
                             }
@@ -244,15 +245,15 @@ fun ProductoScreen(
 
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
-                    onClick = { hapticos.toque(); viewModel.cambiarActivo(!producto.activo) },
+                    onClick = { viewModel.cambiarActivo(!producto.activo) },
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
                 ) {
                     Text(if (producto.activo) "Desactivar producto" else "Reactivar producto")
                 }
                 TextButton(
                     onClick = { confirmarEliminar = true },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
                 ) {
                     Icon(
                         Icons.Filled.Delete,
@@ -281,10 +282,10 @@ fun ProductoScreen(
                 TextButton(onClick = {
                     confirmarEliminar = false
                     viewModel.eliminar()
-                }, shapes = ButtonDefaults.shapes()) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarEliminar = false }) { Text("Cancelar") }
+                TextButton(onClick = { confirmarEliminar = false }, modifier = Modifier.expresivo()) { Text("Cancelar") }
             },
         )
     }
@@ -384,7 +385,7 @@ private fun SeccionFoto(
                 enabled = !subiendo,
                 onClick = {
                     galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }
+                }, modifier = Modifier.expresivo(enabled = !subiendo)
             ) {
                 Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
@@ -397,7 +398,7 @@ private fun SeccionFoto(
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fotos", archivo)
                     uriCamara = uri
                     camara.launch(uri)
-                }
+                }, modifier = Modifier.expresivo(enabled = !subiendo)
             ) {
                 Icon(Icons.Filled.PhotoCamera, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
@@ -405,7 +406,7 @@ private fun SeccionFoto(
             }
         }
         if (fotoUrl.isNotBlank() && !subiendo) {
-            TextButton(onClick = onQuitar) { Text("Quitar foto") }
+            TextButton(onClick = onQuitar, modifier = Modifier.expresivo()) { Text("Quitar foto") }
         }
     }
 }
@@ -418,7 +419,7 @@ private fun FilaSwitch(texto: String, valor: Boolean, onCambio: (Boolean) -> Uni
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(texto, style = MaterialTheme.typography.bodyLarge)
-        Switch(checked = valor, onCheckedChange = onCambio)
+        Switch(checked = valor, onCheckedChange = onCambio, modifier = Modifier.expresivo())
     }
 }
 
@@ -448,8 +449,8 @@ private fun DialogoStock(stockActual: Int, onCerrar: () -> Unit, onGuardar: (Str
                 CampoNumero(texto, "Unidades", decimal = false) { texto = it }
             }
         },
-        confirmButton = { TextButton(onClick = { onGuardar(texto) }) { Text("Guardar") } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onGuardar(texto) }, modifier = Modifier.expresivo()) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 
@@ -461,7 +462,6 @@ private fun DialogoPrecio(
     onGuardar: (tiendaId: String, presentacion: Presentacion, cantidad: String, valor: String) -> Unit,
 ) {
     val esNuevo = precio.id.isEmpty()
-    val hapticos = rememberHapticos()
     var tiendaId by remember { mutableStateOf(precio.tiendaID) }
     var presentacion by remember { mutableStateOf(precio.presentacion) }
     var cantidad by remember { mutableStateOf(if (esNuevo) "" else precio.cantidadEnPack.toString()) }
@@ -495,8 +495,8 @@ private fun DialogoPrecio(
                     Presentacion.entries.forEach { opcion ->
                         FilterChip(
                             selected = presentacion == opcion,
-                            onClick = { hapticos.seleccionar(); presentacion = opcion },
-                            label = { Text(opcion.name) }
+                            onClick = { presentacion = opcion },
+                            label = { Text(opcion.name) }, modifier = Modifier.expresivo()
                         )
                     }
                 }
@@ -518,8 +518,8 @@ private fun DialogoPrecio(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onGuardar(tiendaId, presentacion, cantidad, valor) }, shapes = ButtonDefaults.shapes()) { Text("Guardar") }
+            TextButton(onClick = { onGuardar(tiendaId, presentacion, cantidad, valor) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Guardar") }
         },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }

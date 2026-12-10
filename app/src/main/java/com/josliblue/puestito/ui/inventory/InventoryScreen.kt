@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.ui.common.expresivo
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.snapshotFlow
 import com.josliblue.puestito.ui.common.rememberHapticos
@@ -262,31 +263,31 @@ private fun BarraNormal(
     TopAppBar(
         title = { Text("Inventario", fontWeight = FontWeight.Bold) },
         actions = {
-            IconButton(onClick = onBuscar) {
+            IconButton(onClick = onBuscar, modifier = Modifier.expresivo()) {
                 Icon(Icons.Filled.Search, contentDescription = "Buscar producto")
             }
             Box {
-                IconButton(onClick = { menu = true }) {
+                IconButton(onClick = { menu = true }, modifier = Modifier.expresivo()) {
                     Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones")
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text("Nuevo producto") },
-                        onClick = { menu = false; onNuevoProducto() }
+                        onClick = { menu = false; onNuevoProducto() }, modifier = Modifier.expresivo()
                     )
                     DropdownMenuItem(
                         text = { Text("Categorías") },
-                        onClick = { menu = false; onAbrirCategorias() }
+                        onClick = { menu = false; onAbrirCategorias() }, modifier = Modifier.expresivo()
                     )
                     DropdownMenuItem(
                         text = { Text("Tiendas") },
-                        onClick = { menu = false; onAbrirTiendas() }
+                        onClick = { menu = false; onAbrirTiendas() }, modifier = Modifier.expresivo()
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("Ver inactivos") },
                         trailingIcon = { Checkbox(checked = mostrarInactivos, onCheckedChange = null) },
-                        onClick = { menu = false; onMostrarInactivos() }
+                        onClick = { menu = false; onMostrarInactivos() }, modifier = Modifier.expresivo()
                     )
                 }
             }
@@ -303,7 +304,7 @@ private fun BarraBusqueda(texto: String, onCambio: (String) -> Unit, onCerrar: (
 
     TopAppBar(
         navigationIcon = {
-            IconButton(onClick = onCerrar) {
+            IconButton(onClick = onCerrar, modifier = Modifier.expresivo()) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Cerrar búsqueda")
             }
         },
@@ -324,7 +325,7 @@ private fun BarraBusqueda(texto: String, onCambio: (String) -> Unit, onCerrar: (
         },
         actions = {
             if (texto.isNotEmpty()) {
-                IconButton(onClick = { onCambio("") }) {
+                IconButton(onClick = { onCambio("") }, modifier = Modifier.expresivo()) {
                     Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
                 }
             }
@@ -342,7 +343,7 @@ private fun TarjetaNuevaCompra(onClick: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = Modifier.fillMaxWidth().height(160.dp)
+        modifier = Modifier.expresivo().then(Modifier.fillMaxWidth().height(160.dp))
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -373,7 +374,7 @@ private fun HistorialGastos(gastos: List<Transaccion>, onVerTodos: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = onVerTodos) { Text("Ver todos") }
+            TextButton(onClick = onVerTodos, modifier = Modifier.expresivo()) { Text("Ver todos") }
         }
         OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             if (gastos.isEmpty()) {
@@ -453,17 +454,17 @@ private fun ChipsCategorias(
     onSeleccionar: (String) -> Unit,
 ) {
     val opciones = listOf(TODAS_LAS_CATEGORIAS to "Todos") + categorias
-    val hapticos = rememberHapticos()
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(opciones, key = { it.first }) { (id, nombre) ->
             val activa = id == seleccionada
             FilterChip(
                 selected = activa,
-                onClick = { hapticos.seleccionar(); onSeleccionar(id) },
+                onClick = { onSeleccionar(id) },
                 label = { Text(nombre) },
                 leadingIcon = if (activa) {
                     { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                 } else null,
+                modifier = Modifier.expresivo(),
             )
         }
     }
@@ -476,7 +477,7 @@ private fun TarjetaProducto(
     tiendaMejorCosto: String?,
     onClick: () -> Unit,
 ) {
-    OutlinedCard(onClick = onClick, shape = RoundedCornerShape(20.dp)) {
+    OutlinedCard(onClick = onClick, shape = RoundedCornerShape(20.dp), modifier = Modifier.expresivo()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Foto del producto (miniatura de Cloudinary) o su inicial si no tiene foto.
             Box(
@@ -588,7 +589,7 @@ private fun Etiqueta(texto: String, error: Boolean, modifier: Modifier = Modifie
 
 @Composable
 private fun TarjetaAgregarProducto(onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, shape = RoundedCornerShape(20.dp)) {
+    OutlinedCard(onClick = onClick, shape = RoundedCornerShape(20.dp), modifier = Modifier.expresivo()) {
         Column(
             modifier = Modifier.fillMaxWidth().aspectRatio(0.75f).padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

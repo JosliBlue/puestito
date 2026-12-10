@@ -7,19 +7,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
- * Vibraciones cortas (háptica) para las acciones importantes.
+ * Vibraciones que avisan el RESULTADO de una acción (listo, error, mantener presionado, recargar).
+ * La vibración al tocar cualquier elemento la ponen IndicacionExpressive y Modifier.expresivo().
  * Android solo vibra si el teléfono tiene activada la "vibración al tocar".
  */
 class Hapticos(private val h: HapticFeedback) {
-    /** Toque suave: botones secundarios (−, cancelar). */
-    fun toque() = h.performHapticFeedback(HapticFeedbackType.ContextClick)
-
-    /** Tic muy corto: sumar un producto, repetido muchas veces. */
-    fun sumar() = h.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-
-    /** Tic de selección: chips, segmented buttons, pestañas. */
-    fun seleccionar() = h.performHapticFeedback(HapticFeedbackType.SegmentTick)
-
     /** Pulsación larga: quitar del carrito, eliminar o anular. */
     fun largo() = h.performHapticFeedback(HapticFeedbackType.LongPress)
 

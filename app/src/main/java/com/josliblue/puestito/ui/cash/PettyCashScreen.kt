@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.foundation.layout.Arrangement
@@ -166,11 +167,11 @@ fun PettyCashScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (semana != null) {
-                            Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
                                 Text("Cerrar semana ${semana.numero}")
                             }
                         }
-                        OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
                             Text("Terminar temporada")
                         }
                     }
@@ -235,11 +236,11 @@ private fun Encabezado(
             }
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones") }
+            IconButton(onClick = { menu = true }, modifier = Modifier.expresivo()) { Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Reporte de la temporada") }, onClick = { menu = false; onReportes() })
-                DropdownMenuItem(text = { Text("Temporadas anteriores") }, onClick = { menu = false; onTemporadas() })
-                DropdownMenuItem(text = { Text("Cerrar sesión") }, onClick = { menu = false; onCerrarSesion() })
+                DropdownMenuItem(text = { Text("Reporte de la temporada") }, onClick = { menu = false; onReportes() }, modifier = Modifier.expresivo())
+                DropdownMenuItem(text = { Text("Temporadas anteriores") }, onClick = { menu = false; onTemporadas() }, modifier = Modifier.expresivo())
+                DropdownMenuItem(text = { Text("Cerrar sesión") }, onClick = { menu = false; onCerrarSesion() }, modifier = Modifier.expresivo())
             }
         }
     }
@@ -369,7 +370,7 @@ private fun DialogoTerminarTemporada(
                     else "Cierra al menos una semana antes de terminar la temporada."
                 )
             },
-            confirmButton = { TextButton(onClick = onCerrar) { Text("Entendido") } },
+            confirmButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Entendido") } },
         )
         return
     }
@@ -396,8 +397,8 @@ private fun DialogoTerminarTemporada(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onConfirmar, shapes = ButtonDefaults.shapes()) { Text("Terminar temporada") } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = onConfirmar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Terminar temporada") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 
@@ -423,7 +424,7 @@ private fun TarjetaAbrir(
             Button(
                 onClick = { onAbrir(fondo, inventario) },
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
             ) { Text(boton) }
         }
     }
@@ -488,8 +489,8 @@ private fun DialogoCerrarSemana(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }, shapes = ButtonDefaults.shapes()) { Text("Cerrar semana") } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Cerrar semana") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 

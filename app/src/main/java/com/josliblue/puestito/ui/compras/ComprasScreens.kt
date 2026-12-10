@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.compras
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
 import android.text.format.DateUtils
@@ -98,7 +99,7 @@ fun NuevaCompraScreen(
             TopAppBar(
                 title = { Text("Nueva compra") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }
@@ -116,8 +117,9 @@ fun NuevaCompraScreen(
                         modos.forEachIndexed { i, (modo, texto) ->
                             SegmentedButton(
                                 selected = uiState.borrador.modo == modo,
-                                onClick = { hapticos.seleccionar(); viewModel.elegirModo(modo) },
+                                onClick = { viewModel.elegirModo(modo) },
                                 shape = SegmentedButtonDefaults.itemShape(i, modos.size),
+                                modifier = Modifier.expresivo(),
                             ) { Text(texto) }
                         }
                     }
@@ -203,7 +205,7 @@ private fun ColumnScope.FormularioCompra(
             item { Text("No hay productos comprables" + if (b.busqueda.isNotEmpty()) " con ese nombre." else ".") }
         }
         items(uiState.productos, key = { it.id }) { p ->
-            Card(onClick = { viewModel.abrirProducto(p) }, modifier = Modifier.fillMaxWidth()) {
+            Card(onClick = { viewModel.abrirProducto(p) }, modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(p.nombre, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -227,7 +229,7 @@ private fun ColumnScope.FormularioCompra(
                     Text("${b.lineas.size} productos", style = MaterialTheme.typography.bodyMedium)
                     Text(uiState.total.comoMoneda(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
-                Button(onClick = viewModel::registrarCompra, shapes = ButtonDefaults.shapes()) { Text("Registrar compra") }
+                Button(onClick = viewModel::registrarCompra, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Registrar compra") }
             }
         }
     }
@@ -246,7 +248,7 @@ private fun FilaLinea(linea: LineaCompra, onQuitar: () -> Unit) {
             Text(como, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(linea.subtotal.comoMoneda(), style = MaterialTheme.typography.titleSmall)
-        IconButton(onClick = onQuitar) { Icon(Icons.Filled.Close, contentDescription = "Quitar") }
+        IconButton(onClick = onQuitar, modifier = Modifier.expresivo()) { Icon(Icons.Filled.Close, contentDescription = "Quitar") }
     }
 }
 
@@ -258,7 +260,6 @@ private fun DialogoLineaCompra(
     onAgregar: (Presentacion, String, String, String) -> Boolean,
 ) {
     val producto = edicion.producto
-    val hapticos = rememberHapticos()
     var presentacion by rememberSaveable(producto.id) { mutableStateOf(Presentacion.UNIDAD) }
     var pack by rememberSaveable(producto.id) { mutableStateOf("12") }
     var cantidad by rememberSaveable(producto.id) { mutableStateOf("1") }
@@ -301,7 +302,7 @@ private fun DialogoLineaCompra(
                                         (if (p.presentacion == Presentacion.PACK) "Pack ×${p.cantidadEnPack}" else "Unidad") +
                                             " · " + p.valorCompra.comoMoneda()
                                     )
-                                }
+                                }, modifier = Modifier.expresivo()
                             )
                         }
                     }
@@ -311,8 +312,9 @@ private fun DialogoLineaCompra(
                     opciones.forEachIndexed { i, (pres, texto) ->
                         SegmentedButton(
                             selected = presentacion == pres,
-                            onClick = { hapticos.seleccionar(); presentacion = pres },
+                            onClick = { presentacion = pres },
                             shape = SegmentedButtonDefaults.itemShape(i, opciones.size),
+                            modifier = Modifier.expresivo(),
                         ) { Text(texto) }
                     }
                 }
@@ -331,8 +333,8 @@ private fun DialogoLineaCompra(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onAgregar(presentacion, pack, cantidad, valor) }) { Text("Agregar") } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onAgregar(presentacion, pack, cantidad, valor) }, modifier = Modifier.expresivo()) { Text("Agregar") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 
@@ -377,7 +379,7 @@ private fun FormularioGasto(uiState: NuevaCompraUiState, viewModel: NuevaCompraV
                 }
             },
             shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
         ) { Text("Registrar gasto") }
     }
 }
@@ -408,7 +410,7 @@ fun HistorialComprasScreen(
             TopAppBar(
                 title = { Text("Compras y gastos") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }
@@ -462,11 +464,11 @@ fun HistorialComprasScreen(
             },
             confirmButton = {
                 // La vibración de "listo" llega con el aviso "… anulada".
-                TextButton(onClick = { viewModel.anular(t); porAnular = null }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = { viewModel.anular(t); porAnular = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) {
                     Text("Anular", color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { porAnular = null }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { porAnular = null }, modifier = Modifier.expresivo()) { Text("Cancelar") } },
         )
     }
 }
@@ -505,7 +507,7 @@ private fun FilaMovimiento(t: Transaccion, onAnular: () -> Unit) {
                     color = if (t.anulada) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     textDecoration = tachado
                 )
-                if (!t.anulada) TextButton(onClick = onAnular) { Text("Anular") }
+                if (!t.anulada) TextButton(onClick = onAnular, modifier = Modifier.expresivo()) { Text("Anular") }
             }
         }
     }

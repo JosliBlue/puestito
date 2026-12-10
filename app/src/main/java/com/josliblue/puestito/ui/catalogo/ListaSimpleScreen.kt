@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.catalogo
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.foundation.clickable
@@ -100,7 +101,7 @@ private fun ListaSimpleScreen(
             TopAppBar(
                 title = { Text(titulo) },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) {
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },
@@ -108,7 +109,7 @@ private fun ListaSimpleScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { editando = ItemSimple("", "", "", true) }) {
+            FloatingActionButton(onClick = { editando = ItemSimple("", "", "", true) }, modifier = Modifier.expresivo()) {
                 Icon(Icons.Filled.Add, contentDescription = "Agregar $nombreSingular")
             }
         }
@@ -139,7 +140,7 @@ private fun ListaSimpleScreen(
                         } else null,
                         trailingContent = if (!item.activo) {
                             {
-                                TextButton(onClick = { viewModel.cambiarActivo(item.id, true) }) {
+                                TextButton(onClick = { viewModel.cambiarActivo(item.id, true) }, modifier = Modifier.expresivo()) {
                                     Text("Reactivar")
                                 }
                             }
@@ -198,17 +199,17 @@ private fun DialogoItemSimple(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!esNuevo && item.activo) {
-                    TextButton(onClick = onDesactivar) {
+                    TextButton(onClick = onDesactivar, modifier = Modifier.expresivo()) {
                         Text("Desactivar", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onGuardar(nombre, descripcion) }) { Text("Guardar") }
+            TextButton(onClick = { onGuardar(nombre, descripcion) }, modifier = Modifier.expresivo()) { Text("Guardar") }
         },
         dismissButton = {
-            TextButton(onClick = onCerrar) { Text("Cancelar") }
+            TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") }
         },
     )
 }

@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.clientes
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
 import androidx.compose.foundation.layout.Arrangement
@@ -76,16 +77,15 @@ fun ClientesScreen(
     viewModel: ClientesViewModel = viewModel(factory = ClientesViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val hapticos = rememberHapticos()
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Clientes") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 },
                 actions = {
-                    IconButton(onClick = onNuevoCliente) { Icon(Icons.Filled.PersonAdd, contentDescription = "Nuevo cliente") }
+                    IconButton(onClick = onNuevoCliente, modifier = Modifier.expresivo()) { Icon(Icons.Filled.PersonAdd, contentDescription = "Nuevo cliente") }
                 }
             )
         }
@@ -118,8 +118,8 @@ fun ClientesScreen(
                     )
                     FilterChip(
                         selected = uiState.mostrarInactivos,
-                        onClick = { hapticos.seleccionar(); viewModel.mostrarInactivos(!uiState.mostrarInactivos) },
-                        label = { Text("Ver inactivos") }
+                        onClick = { viewModel.mostrarInactivos(!uiState.mostrarInactivos) },
+                        label = { Text("Ver inactivos") }, modifier = Modifier.expresivo()
                     )
                 }
             }
@@ -133,7 +133,7 @@ fun ClientesScreen(
 
 @Composable
 private fun FilaCliente(cliente: Cliente, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(cliente.nombreCompleto(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -183,7 +183,7 @@ fun ClienteScreen(
             TopAppBar(
                 title = { Text(if (uiState.esNuevo) "Nuevo cliente" else uiState.cliente?.nombreCompleto() ?: "Cliente") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
                 }
             )
         }
@@ -211,7 +211,7 @@ fun ClienteScreen(
                             FiltroFiados.PAGADOS to "Pagados",
                             FiltroFiados.TODOS to "Todos",
                         ).forEach { (f, texto) ->
-                            FilterChip(selected = uiState.filtro == f, onClick = { hapticos.seleccionar(); viewModel.elegirFiltro(f) }, label = { Text(texto) })
+                            FilterChip(selected = uiState.filtro == f, onClick = { viewModel.elegirFiltro(f) }, label = { Text(texto) }, modifier = Modifier.expresivo())
                         }
                     }
                 }
@@ -230,7 +230,7 @@ fun ClienteScreen(
                     item {
                         TextButton(
                             onClick = { viewModel.cambiarActivo(!c.activo) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
                         ) {
                             Text(
                                 if (c.activo) "Desactivar cliente" else "Reactivar cliente",
@@ -267,7 +267,7 @@ private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
             Text(uiState.saldo.comoMoneda(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             if (debe) {
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(enabled = uiState.semana != null, escalar = false).then(Modifier.fillMaxWidth())) {
                     Text("Registrar abono")
                 }
                 if (uiState.semana == null) {
@@ -295,7 +295,7 @@ private fun FormularioCliente(form: FormCliente, onCambio: (FormCliente) -> Unit
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedButton(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
             Text(if (esNuevo) "Crear cliente" else "Guardar datos")
         }
     }
@@ -308,7 +308,7 @@ private fun TarjetaFiado(fiado: Fiado, abierto: Boolean, abonos: List<Abono>, on
         fiado.estado == EstadoFiado.PAGADO -> "Pagado" to MaterialTheme.colorScheme.primary
         else -> "Pendiente" to MaterialTheme.colorScheme.error
     }
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -373,8 +373,8 @@ private fun DialogoAbono(
                 Text("Entra como ingreso en efectivo de la semana abierta.", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, shapes = ButtonDefaults.shapes()) { Text("Registrar") } },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Registrar") } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 

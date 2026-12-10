@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.auth
 
+import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -116,9 +117,9 @@ fun LoginContent(
             Spacer(modifier = Modifier.height(56.dp))
 
             Button(
-                modifier = Modifier
+                modifier = Modifier.expresivo(enabled = !uiState.cargando).then(Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(56.dp)),
                 shape = RoundedCornerShape(16.dp),
                 enabled = !uiState.cargando,
                 onClick = {

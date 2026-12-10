@@ -1,5 +1,8 @@
 package com.josliblue.puestito.ui.theme
 
+import com.josliblue.puestito.ui.common.IndicacionExpressive
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -108,6 +111,8 @@ fun PuestitoTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
         typography = AppTypography,
-        content = content
-    )
+    ) {
+        // Dentro del tema (que ya pone su ripple): todo Modifier.clickable vibra y se "aprieta" al presionar.
+        CompositionLocalProvider(LocalIndication provides IndicacionExpressive) { content() }
+    }
 }
