@@ -34,6 +34,8 @@ import androidx.navigation.compose.rememberNavController
 import com.josliblue.puestito.ui.cash.PettyCashScreen
 import com.josliblue.puestito.ui.catalogo.CategoriasScreen
 import com.josliblue.puestito.ui.catalogo.TiendasScreen
+import com.josliblue.puestito.ui.clientes.ClienteScreen
+import com.josliblue.puestito.ui.clientes.ClientesScreen
 import com.josliblue.puestito.ui.common.IndicadorSemana
 import com.josliblue.puestito.ui.compras.HistorialComprasScreen
 import com.josliblue.puestito.ui.compras.NuevaCompraScreen
@@ -60,6 +62,10 @@ private const val HISTORIAL_COMPRAS_ROUTE = "compras/historial"
 private const val NUEVA_VENTA_ROUTE = "venta/nueva"
 private const val HISTORIAL_VENTAS_ROUTE = "ventas/historial"
 private const val DEUDORES_ROUTE = "ventas/deudores"
+private const val CLIENTES_ROUTE = "clientes"
+private const val CLIENTE_ROUTE = "cliente/{clienteId}"
+
+private fun rutaCliente(id: String) = "cliente/$id"
 
 private fun rutaProducto(id: String) = "producto/$id"
 
@@ -67,7 +73,8 @@ private fun rutaProducto(id: String) = "producto/$id"
 private fun pestana(ruta: String?): String? = when (ruta) {
     PRODUCTO_ROUTE, CATEGORIAS_ROUTE, TIENDAS_ROUTE,
     NUEVA_COMPRA_ROUTE, HISTORIAL_COMPRAS_ROUTE -> INVENTORY_ROUTE
-    NUEVA_VENTA_ROUTE, HISTORIAL_VENTAS_ROUTE, DEUDORES_ROUTE -> SALES_ROUTE
+    NUEVA_VENTA_ROUTE, HISTORIAL_VENTAS_ROUTE, DEUDORES_ROUTE,
+    CLIENTES_ROUTE, CLIENTE_ROUTE -> SALES_ROUTE
     else -> ruta
 }
 
@@ -226,6 +233,8 @@ fun MainScreen() {
                     onNuevaVenta = { navController.navigate(NUEVA_VENTA_ROUTE) },
                     onVerVentas = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
                     onVerDeudores = { navController.navigate(DEUDORES_ROUTE) },
+                    onVerClientes = { navController.navigate(CLIENTES_ROUTE) },
+                    onAbrirCliente = { id -> navController.navigate(rutaCliente(id)) },
                 )
             }
             // Estas pantallas traen su propio Scaffold con los insets normales: se les quita
@@ -242,7 +251,27 @@ fun MainScreen() {
             }
             composable(DEUDORES_ROUTE) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
-                    DeudoresScreen(onVolver = { navController.popBackStack(SALES_ROUTE, inclusive = false) })
+                    DeudoresScreen(
+                        onVolver = { navController.popBackStack() },
+                        onAbrirCliente = { id -> navController.navigate(rutaCliente(id)) },
+                    )
+                }
+            }
+            composable(CLIENTES_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    ClientesScreen(
+                        onVolver = { navController.popBackStack() },
+                        onAbrirCliente = { id -> navController.navigate(rutaCliente(id)) },
+                        onNuevoCliente = { navController.navigate(rutaCliente("nuevo")) },
+                    )
+                }
+            }
+            composable(
+                route = CLIENTE_ROUTE,
+                arguments = listOf(navArgument("clienteId") { type = NavType.StringType })
+            ) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    ClienteScreen(onVolver = { navController.popBackStack() })
                 }
             }
             composable(PETTY_CASH_ROUTE) {

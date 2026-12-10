@@ -6,7 +6,8 @@ enum class Presentacion { PACK, UNIDAD }
 
 enum class Estado { ABIERTA, CERRADA }
 
-enum class TipoTransaccion { VENTA, COMPRA, GASTO }
+/** ABONO = pago de un fiado; entra como efectivo. */
+enum class TipoTransaccion { VENTA, COMPRA, GASTO, ABONO }
 
 enum class FormaPago { EFECTIVO, FIADO }
 

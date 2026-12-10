@@ -4,6 +4,7 @@ package com.josliblue.puestito.ui.sales
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.josliblue.puestito.data.Deudor
 import com.josliblue.puestito.data.model.FormaPago
+import com.josliblue.puestito.data.model.TipoTransaccion
 import com.josliblue.puestito.data.model.Transaccion
 import com.josliblue.puestito.util.comoMoneda
 
@@ -79,6 +82,8 @@ fun VentasScreen(
     onNuevaVenta: () -> Unit,
     onVerVentas: () -> Unit,
     onVerDeudores: () -> Unit,
+    onVerClientes: () -> Unit,
+    onAbrirCliente: (String) -> Unit,
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -95,6 +100,7 @@ fun VentasScreen(
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Ventas de la semana") }, onClick = { menu = false; onVerVentas() })
                         DropdownMenuItem(text = { Text("Deudores") }, onClick = { menu = false; onVerDeudores() })
+                        DropdownMenuItem(text = { Text("Clientes") }, onClick = { menu = false; onVerClientes() })
                     }
                 },
                 windowInsets = WindowInsets(0),
@@ -135,7 +141,7 @@ fun VentasScreen(
                     onVerTodos = onVerDeudores,
                     vacio = "Nadie te debe. 🎉",
                     filas = uiState.deudores.take(3),
-                ) { FilaDeudor(it) }
+                ) { d -> FilaDeudor(d, onClick = { onAbrirCliente(d.clienteId) }) }
             }
         }
     }
@@ -206,6 +212,19 @@ private fun <T> Seccion(
 /** Una venta en el resumen: ícono por forma de pago, detalle, monto y "hace cuánto". */
 @Composable
 internal fun FilaVentaResumen(venta: Transaccion) {
+    if (venta.tipo == TipoTransaccion.ABONO) {
+        FilaResumen(
+            icono = Icons.Filled.TaskAlt,
+            fondoIcono = MaterialTheme.colorScheme.primaryContainer,
+            titulo = venta.descripcion,
+            detalle = "Pago de fiado",
+            monto = "+${venta.valor.comoMoneda()}",
+            colorMonto = MaterialTheme.colorScheme.primary,
+            tachado = venta.anulada,
+            cuando = haceCuanto(venta.fecha?.seconds),
+        )
+        return
+    }
     val fiada = venta.formaPago == FormaPago.FIADO
     val productos = venta.items.sumOf { it.unidades }
     val titulo = when {
@@ -235,7 +254,7 @@ internal fun FilaVentaResumen(venta: Transaccion) {
 
 /** Un deudor: lo que debe, cuántos fiados y lo que ya abonó. */
 @Composable
-internal fun FilaDeudor(deudor: Deudor) {
+internal fun FilaDeudor(deudor: Deudor, onClick: (() -> Unit)? = null) {
     val detalle = buildList {
         add(if (deudor.fiados == 1) "1 fiado" else "${deudor.fiados} fiados")
         if (deudor.abonado > 0) add("Abonó ${deudor.abonado.comoMoneda()}")
@@ -249,6 +268,7 @@ internal fun FilaDeudor(deudor: Deudor) {
         colorMonto = MaterialTheme.colorScheme.error,
         tachado = false,
         cuando = deudor.desdeSegundos?.let { "Desde ${haceCuanto(it).lowercase()}" }.orEmpty(),
+        onClick = onClick,
     )
 }
 
@@ -262,9 +282,12 @@ private fun FilaResumen(
     colorMonto: Color,
     tachado: Boolean,
     cuando: String,
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -308,6 +331,7 @@ internal fun haceCuanto(segundos: Long?): String =
 @Composable
 fun DeudoresScreen(
     onVolver: () -> Unit,
+    onAbrirCliente: (String) -> Unit,
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -338,7 +362,7 @@ fun DeudoresScreen(
                 item { Text("Nadie te debe. 🎉") }
             }
             items(uiState.deudores, key = { it.clienteId }) { d ->
-                OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) { FilaDeudor(d) }
+                OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) { FilaDeudor(d, onClick = { onAbrirCliente(d.clienteId) }) }
             }
         }
     }

@@ -48,7 +48,7 @@ class VentasViewModel(
     private val ventas = semana.flatMapLatest { s ->
         if (s == null) flowOf(emptyList())
         else transaccionRepository.observarDeSeccion(s.id).map { lista ->
-            lista.filter { it.tipo == TipoTransaccion.VENTA }
+            lista.filter { it.tipo == TipoTransaccion.VENTA || it.tipo == TipoTransaccion.ABONO }
                 .sortedByDescending { it.fecha?.seconds ?: Long.MAX_VALUE }
         }
     }

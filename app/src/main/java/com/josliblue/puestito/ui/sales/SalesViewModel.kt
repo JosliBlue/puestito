@@ -10,12 +10,14 @@ import com.google.android.gms.tasks.Task
 import com.josliblue.puestito.data.LineaVenta
 import com.josliblue.puestito.data.TotalesVentas
 import com.josliblue.puestito.data.model.Cliente
+import com.josliblue.puestito.data.model.Fiado
 import com.josliblue.puestito.data.model.FormaPago
 import com.josliblue.puestito.data.model.Producto
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.TipoTransaccion
 import com.josliblue.puestito.data.model.Transaccion
 import com.josliblue.puestito.data.repository.ClienteRepository
+import com.josliblue.puestito.data.repository.FiadoRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
 import com.josliblue.puestito.data.repository.TemporadaRepository
 import com.josliblue.puestito.data.repository.TransaccionRepository
@@ -74,6 +76,7 @@ class SalesViewModel(
     transaccionRepository: TransaccionRepository,
     private val clienteRepository: ClienteRepository,
     private val ventaRepository: VentaRepository,
+    fiadoRepository: FiadoRepository,
 ) : ViewModel() {
 
     private val _mensaje = MutableStateFlow<String?>(null)
@@ -88,7 +91,7 @@ class SalesViewModel(
     private val ventas = semana.flatMapLatest { s ->
         if (s == null) flowOf(emptyList())
         else transaccionRepository.observarDeSeccion(s.id).map { lista ->
-            lista.filter { it.tipo == TipoTransaccion.VENTA }
+            lista.filter { it.tipo == TipoTransaccion.VENTA || it.tipo == TipoTransaccion.ABONO }
                 // Las que aún no tienen fecha del servidor (recién hechas o sin internet) van primero.
                 .sortedByDescending { it.fecha?.seconds ?: Long.MAX_VALUE }
         }
@@ -100,7 +103,13 @@ class SalesViewModel(
     /** Para anular: todos los productos por id, aunque estén inactivos. */
     private var productosPorId: Map<String, Producto> = emptyMap()
 
-    private val datos = combine(productos, semana, clientes, ventas) { p, s, c, v -> Datos(p, s, c, v) }
+    /** Fiados pendientes por id (el fiado de una venta tiene el mismo id que la venta). */
+    private var fiadosPorId: Map<String, Fiado> = emptyMap()
+
+    private val datos = combine(productos, semana, clientes, ventas, fiadoRepository.observarPendientes()) { p, s, c, v, f ->
+        fiadosPorId = f.associateBy { it.id }
+        Datos(p, s, c, v)
+    }
 
     val uiState: StateFlow<SalesUiState> = combine(datos, busqueda, carrito) { d, texto, car ->
         productosPorId = d.productos.associateBy { it.id }
@@ -201,6 +210,12 @@ class SalesViewModel(
 
     fun anular(venta: Transaccion) {
         if (venta.anulada) return
+        if (venta.formaPago == FormaPago.FIADO) {
+            val f = fiadosPorId[venta.id]
+            if (f == null || f.saldo < venta.valor - 0.004) {
+                return avisar("Esta venta fiada ya tiene abonos o ya está pagada; no se puede anular.")
+            }
+        }
         escribir("No se pudo anular la venta.") { ventaRepository.anular(venta, productosPorId) } ?: return
         avisar("Venta anulada. El stock se devolvió.")
     }
@@ -241,6 +256,7 @@ class SalesViewModel(
                     c.transaccionRepository,
                     c.clienteRepository,
                     c.ventaRepository,
+                    c.fiadoRepository,
                 )
             }
         }

@@ -16,16 +16,19 @@ import com.josliblue.puestito.util.Dinero
 data class MovimientosSemana(
     /** COMPRA + GASTO */
     val compras: Double = 0.0,
-    /** VENTA en efectivo (+ abonos de fiados cobrados, desde la Fase 5). */
+    /** VENTA en efectivo + ABONO (pagos de fiados cobrados en la semana). */
     val ventas: Double = 0.0,
 )
 
-/** Suma las transacciones de una semana. Las anuladas y las ventas FIADO no cuentan como efectivo. */
+/**
+ * Suma las transacciones de una semana. Las anuladas y las ventas FIADO no cuentan como efectivo;
+ * los ABONO (pagos de fiados) sí entran como ingreso en efectivo de la semana en que se cobran.
+ */
 fun movimientosDe(transacciones: List<Transaccion>, abonosCobrados: Double = 0.0): MovimientosSemana {
     val validas = transacciones.filter { !it.anulada }
     val compras = validas.filter { it.tipo == TipoTransaccion.COMPRA || it.tipo == TipoTransaccion.GASTO }
         .map { it.valor }
-    val ventas = validas.filter { it.tipo == TipoTransaccion.VENTA && it.formaPago != FormaPago.FIADO }
+    val ventas = validas.filter { (it.tipo == TipoTransaccion.VENTA && it.formaPago != FormaPago.FIADO) || it.tipo == TipoTransaccion.ABONO }
         .map { it.valor }
     return MovimientosSemana(
         compras = Dinero.sumar(compras),

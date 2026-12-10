@@ -67,7 +67,7 @@ class AppContainer(context: Context) {
 
     val ventaRepository = VentaRepository(firestore, ::rutas)
 
-    val fiadoRepository = FiadoRepository(::rutas)
+    val fiadoRepository = FiadoRepository(firestore, ::rutas)
 
     val compraRepository = CompraRepository(firestore, ::rutas)
 

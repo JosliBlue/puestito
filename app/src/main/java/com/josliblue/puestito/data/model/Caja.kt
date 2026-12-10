@@ -101,4 +101,6 @@ data class Abono(
     val valor: Double = 0.0,
     /** Semana en que entró a caja. */
     val seccionID: String = "",
+    /** Transacción ABONO de la que salió este abono. */
+    val transaccionID: String = "",
 )

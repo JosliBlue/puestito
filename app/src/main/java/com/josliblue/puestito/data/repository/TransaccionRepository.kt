@@ -21,7 +21,7 @@ class TransaccionRepository(private val rutas: () -> FirestorePaths) {
         observarLista(Transaccion::class.java) {
             rutas().transacciones().orderBy("fecha", Query.Direction.DESCENDING).limit(30)
         }.map { lista ->
-            lista.filter { it.tipo != TipoTransaccion.VENTA && !it.anulada }.take(cantidad)
+            lista.filter { (it.tipo == TipoTransaccion.COMPRA || it.tipo == TipoTransaccion.GASTO) && !it.anulada }.take(cantidad)
         }
 
     /** Transacciones de una semana (sin índice compuesto: solo un filtro de igualdad). */

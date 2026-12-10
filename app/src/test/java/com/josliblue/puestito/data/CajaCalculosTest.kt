@@ -53,4 +53,11 @@ class CajaCalculosTest {
     fun sin_semanas_cerradas_usa_lo_de_la_temporada() {
         assertEquals(InicioSemana(1, 500.0, 200.0), inicioSiguienteSemana(emptyList(), 500.0, 200.0))
     }
+
+    @Test
+    fun un_abono_cuenta_como_ingreso() {
+        val mov = movimientosDe(listOf(Transaccion(tipo = TipoTransaccion.ABONO, valor = 15.0)))
+        assertEquals(15.0, mov.ventas, 0.0)
+        assertEquals(0.0, mov.compras, 0.0)
+    }
 }

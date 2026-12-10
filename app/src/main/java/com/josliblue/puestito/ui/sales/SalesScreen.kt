@@ -69,6 +69,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.josliblue.puestito.data.model.FormaPago
 import com.josliblue.puestito.data.model.Producto
+import com.josliblue.puestito.data.model.TipoTransaccion
 import com.josliblue.puestito.data.model.Transaccion
 import com.josliblue.puestito.data.repository.nombreCompleto
 import com.josliblue.puestito.ui.common.Opcion
@@ -483,7 +484,11 @@ private fun FilaVenta(venta: Transaccion, onAnular: (Transaccion) -> Unit) {
                 )
                 val detalle = listOfNotNull(
                     venta.fecha?.toDate()?.let { SimpleDateFormat("EEE d, HH:mm", Locale.forLanguageTag("es")).format(it) } ?: "Ahora",
-                    if (venta.formaPago == FormaPago.FIADO) "Fiado" else "Efectivo",
+                    when {
+                        venta.tipo == TipoTransaccion.ABONO -> "Abono"
+                        venta.formaPago == FormaPago.FIADO -> "Fiado"
+                        else -> "Efectivo"
+                    },
                     venta.clienteNombre?.takeIf { it.isNotBlank() },
                     if (venta.anulada) "Anulada" else null,
                 ).joinToString(" · ")
@@ -499,7 +504,7 @@ private fun FilaVenta(venta: Transaccion, onAnular: (Transaccion) -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                     textDecoration = tachado
                 )
-                if (!venta.anulada) {
+                if (!venta.anulada && venta.tipo != TipoTransaccion.ABONO) {
                     TextButton(onClick = { onAnular(venta) }) { Text("Anular") }
                 }
             }

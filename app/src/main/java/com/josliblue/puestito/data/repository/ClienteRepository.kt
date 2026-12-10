@@ -3,17 +3,23 @@ package com.josliblue.puestito.data.repository
 import com.google.android.gms.tasks.Task
 import com.josliblue.puestito.data.FirestorePaths
 import com.josliblue.puestito.data.model.Cliente
+import com.josliblue.puestito.data.observarDocumento
 import com.josliblue.puestito.data.observarLista
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Clientes. Por ahora solo lo necesario para vender (la pantalla de clientes llega en la Fase 5). */
+/** Clientes. No se borran: se desactivan (activo = false). */
 class ClienteRepository(private val rutas: () -> FirestorePaths) {
 
-    /** Clientes activos ordenados por nombre. Se filtra y ordena aquí para no necesitar índices. */
-    fun observarActivos(): Flow<List<Cliente>> =
+    /** Todos los clientes (activos e inactivos) ordenados por nombre. */
+    fun observarTodos(): Flow<List<Cliente>> =
         observarLista(Cliente::class.java) { rutas().clientes() }
-            .map { lista -> lista.filter { it.activo }.sortedBy { it.nombreCompleto().lowercase() } }
+            .map { lista -> lista.sortedBy { it.nombreCompleto().lowercase() } }
+
+    /** Clientes activos ordenados por nombre. */
+    fun observarActivos(): Flow<List<Cliente>> = observarTodos().map { lista -> lista.filter { it.activo } }
+
+    fun observar(id: String): Flow<Cliente?> = observarDocumento(Cliente::class.java) { rutas().clientes().document(id) }
 
     /** Crea un cliente y devuelve su id de una vez (funciona sin internet). */
     fun crear(nombres: String, apellidos: String, telefono: String?): Pair<String, Task<Void>> {
@@ -26,4 +32,17 @@ class ClienteRepository(private val rutas: () -> FirestorePaths) {
             )
         )
     }
+
+    /** Cambia los datos del cliente. El saldo no se toca aquí: solo lo cambian ventas y abonos. */
+    fun actualizar(id: String, nombres: String, apellidos: String, telefono: String?): Task<Void> =
+        rutas().clientes().document(id).update(
+            mapOf(
+                "nombres" to nombres.trim(),
+                "apellidos" to apellidos.trim(),
+                "telefono" to telefono?.trim()?.ifEmpty { null },
+            )
+        )
+
+    fun cambiarActivo(id: String, activo: Boolean): Task<Void> =
+        rutas().clientes().document(id).update("activo", activo)
 }
