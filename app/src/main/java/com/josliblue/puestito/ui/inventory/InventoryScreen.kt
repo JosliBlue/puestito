@@ -69,7 +69,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,7 +89,6 @@ import com.josliblue.puestito.util.miniaturaCloudinary
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.launch
 
 /**
  * Inventario:
@@ -110,16 +108,13 @@ fun InventoryScreen(
     onNuevoProducto: () -> Unit,
     onAbrirCategorias: () -> Unit,
     onAbrirTiendas: () -> Unit,
+    onNuevaCompra: () -> Unit,
+    onVerCompras: () -> Unit,
     viewModel: InventoryViewModel = viewModel(factory = InventoryViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filtro = uiState.filtro
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val avisarFase4 = {
-        scope.launch { snackbar.showSnackbar("Registrar compras y ver el historial llega en la Fase 4.") }
-        Unit
-    }
 
     // El botón atrás del teléfono primero cierra el buscador.
     BackHandler(enabled = filtro.buscando) { viewModel.cerrarBuscador() }
@@ -177,11 +172,11 @@ fun InventoryScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!filtro.buscando) {
-                    filaCompleta("nueva_compra") { TarjetaNuevaCompra(onClick = avisarFase4) }
+                    filaCompleta("nueva_compra") { TarjetaNuevaCompra(onClick = onNuevaCompra) }
                     filaCompleta("historial") {
                         HistorialGastos(
                             gastos = uiState.gastosRecientes,
-                            onVerTodos = avisarFase4,
+                            onVerTodos = onVerCompras,
                         )
                     }
                 }

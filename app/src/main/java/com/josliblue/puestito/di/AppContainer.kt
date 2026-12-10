@@ -10,6 +10,7 @@ import com.josliblue.puestito.data.fotos.CloudinaryUploader
 import com.josliblue.puestito.data.fotos.FotoProcesador
 import com.josliblue.puestito.data.repository.AuthRepository
 import com.josliblue.puestito.data.repository.CategoriaRepository
+import com.josliblue.puestito.data.repository.CompraRepository
 import com.josliblue.puestito.data.repository.FiadoRepository
 import com.josliblue.puestito.data.repository.ClienteRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
@@ -67,6 +68,8 @@ class AppContainer(context: Context) {
     val ventaRepository = VentaRepository(firestore, ::rutas)
 
     val fiadoRepository = FiadoRepository(::rutas)
+
+    val compraRepository = CompraRepository(firestore, ::rutas)
 
     val fotoProcesador = FotoProcesador(context.applicationContext)
 

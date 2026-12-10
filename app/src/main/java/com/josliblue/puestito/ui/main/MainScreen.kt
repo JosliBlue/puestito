@@ -35,6 +35,8 @@ import com.josliblue.puestito.ui.cash.PettyCashScreen
 import com.josliblue.puestito.ui.catalogo.CategoriasScreen
 import com.josliblue.puestito.ui.catalogo.TiendasScreen
 import com.josliblue.puestito.ui.common.IndicadorSemana
+import com.josliblue.puestito.ui.compras.HistorialComprasScreen
+import com.josliblue.puestito.ui.compras.NuevaCompraScreen
 import com.josliblue.puestito.ui.inventory.InventoryScreen
 import com.josliblue.puestito.ui.producto.ProductoScreen
 import com.josliblue.puestito.ui.producto.ProductoViewModel
@@ -51,6 +53,8 @@ private const val PETTY_CASH_ROUTE = "petty_cash"
 private const val PRODUCTO_ROUTE = "producto/{${ProductoViewModel.ARG_PRODUCTO_ID}}"
 private const val CATEGORIAS_ROUTE = "categorias"
 private const val TIENDAS_ROUTE = "tiendas"
+private const val NUEVA_COMPRA_ROUTE = "compra/nueva"
+private const val HISTORIAL_COMPRAS_ROUTE = "compras/historial"
 
 // Pantallas que se abren desde Ventas.
 private const val NUEVA_VENTA_ROUTE = "venta/nueva"
@@ -61,7 +65,8 @@ private fun rutaProducto(id: String) = "producto/$id"
 
 /** Pestaña de la barra inferior a la que pertenece una ruta. */
 private fun pestana(ruta: String?): String? = when (ruta) {
-    PRODUCTO_ROUTE, CATEGORIAS_ROUTE, TIENDAS_ROUTE -> INVENTORY_ROUTE
+    PRODUCTO_ROUTE, CATEGORIAS_ROUTE, TIENDAS_ROUTE,
+    NUEVA_COMPRA_ROUTE, HISTORIAL_COMPRAS_ROUTE -> INVENTORY_ROUTE
     NUEVA_VENTA_ROUTE, HISTORIAL_VENTAS_ROUTE, DEUDORES_ROUTE -> SALES_ROUTE
     else -> ruta
 }
@@ -180,6 +185,8 @@ fun MainScreen() {
                     onNuevoProducto = { navController.navigate(rutaProducto(ProductoViewModel.NUEVO)) },
                     onAbrirCategorias = { navController.navigate(CATEGORIAS_ROUTE) },
                     onAbrirTiendas = { navController.navigate(TIENDAS_ROUTE) },
+                    onNuevaCompra = { navController.navigate(NUEVA_COMPRA_ROUTE) },
+                    onVerCompras = { navController.navigate(HISTORIAL_COMPRAS_ROUTE) },
                 )
             }
             composable(
@@ -202,6 +209,16 @@ fun MainScreen() {
                     contentPadding = innerPadding,
                     onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) }
                 )
+            }
+            composable(NUEVA_COMPRA_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    NuevaCompraScreen(onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) })
+                }
+            }
+            composable(HISTORIAL_COMPRAS_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    HistorialComprasScreen(onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) })
+                }
             }
             composable(SALES_ROUTE) {
                 VentasScreen(
