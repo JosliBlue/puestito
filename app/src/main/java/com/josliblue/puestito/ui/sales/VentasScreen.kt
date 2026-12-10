@@ -119,7 +119,6 @@ fun VentasScreen(
             item {
                 TarjetaNuevaVenta(
                     habilitada = uiState.semana != null,
-                    totalSemana = uiState.totales.total,
                     onClick = onNuevaVenta
                 )
             }
@@ -148,7 +147,7 @@ fun VentasScreen(
 }
 
 @Composable
-private fun TarjetaNuevaVenta(habilitada: Boolean, totalSemana: Double, onClick: () -> Unit) {
+private fun TarjetaNuevaVenta(habilitada: Boolean, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         enabled = habilitada,
@@ -167,10 +166,9 @@ private fun TarjetaNuevaVenta(habilitada: Boolean, totalSemana: Double, onClick:
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(40.dp))
             Spacer(Modifier.height(8.dp))
             Text("Nueva venta", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                if (habilitada) "Esta semana: ${totalSemana.comoMoneda()}" else "Abre una semana en Caja chica",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            if (!habilitada) {
+                Text("Abre una semana en Caja chica", style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

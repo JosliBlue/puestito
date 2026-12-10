@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
@@ -47,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,15 +112,39 @@ fun NuevaVentaScreen(
                 modifier = Modifier.align(Alignment.Center).padding(32.dp)
             )
             else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // Filas 1 y 2 (2/5 + 2/5): los productos, de 4 en 4.
-                Productos(
-                    productos = uiState.productos,
-                    cantidades = uiState.carrito.cantidades,
-                    onMas = viewModel::agregar,
-                    onMenos = viewModel::quitar,
-                    onQuitarTodo = { id -> viewModel.cambiarCantidad(id, -(uiState.carrito.cantidades[id] ?: 0)) },
-                    modifier = Modifier.weight(4f)
-                )
+                // Chips de categorías (solo las que tienen productos vendibles); scroll horizontal si son muchas.
+                if (uiState.categorias.isNotEmpty()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        item {
+                            FilterChip(
+                                selected = uiState.categoriaId.isEmpty(),
+                                onClick = { viewModel.elegirCategoria("") },
+                                label = { Text("Todas") }
+                            )
+                        }
+                        items(uiState.categorias, key = { it.id }) { c ->
+                            FilterChip(
+                                selected = uiState.categoriaId == c.id,
+                                onClick = { viewModel.elegirCategoria(c.id) },
+                                label = { Text(c.nombre) }
+                            )
+                        }
+                    }
+                }
+                // Filas 1 y 2 (2/5 + 2/5): los productos, de 4 en 4. Al cambiar de categoría vuelve a la página 1.
+                key(uiState.categoriaId) {
+                    Productos(
+                        productos = uiState.productos,
+                        cantidades = uiState.carrito.cantidades,
+                        onMas = viewModel::agregar,
+                        onMenos = viewModel::quitar,
+                        onQuitarTodo = { id -> viewModel.cambiarCantidad(id, -(uiState.carrito.cantidades[id] ?: 0)) },
+                        modifier = Modifier.weight(4f)
+                    )
+                }
                 // Fila 3 (1/5): Vender y Fiar.
                 val hayAlgo = uiState.lineas.isNotEmpty()
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

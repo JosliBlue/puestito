@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.android.gms.tasks.Task
 import com.josliblue.puestito.data.LineaVenta
 import com.josliblue.puestito.data.TotalesVentas
+import com.josliblue.puestito.data.model.Categoria
 import com.josliblue.puestito.data.model.Cliente
 import com.josliblue.puestito.data.model.Fiado
 import com.josliblue.puestito.data.model.FormaPago
@@ -16,6 +17,7 @@ import com.josliblue.puestito.data.model.Producto
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.TipoTransaccion
 import com.josliblue.puestito.data.model.Transaccion
+import com.josliblue.puestito.data.repository.CategoriaRepository
 import com.josliblue.puestito.data.repository.ClienteRepository
 import com.josliblue.puestito.data.repository.FiadoRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
@@ -65,6 +67,10 @@ data class SalesUiState(
     /** Ventas de la semana abierta, de la más nueva a la más vieja (incluye anuladas). */
     val ventas: List<Transaccion> = emptyList(),
     val totales: TotalesVentas = TotalesVentas(),
+    /** Categorías con al menos un producto vendible y activo, ordenadas por nombre. */
+    val categorias: List<Categoria> = emptyList(),
+    /** Categoría elegida en Nueva venta; "" = todas. */
+    val categoriaId: String = "",
 ) {
     val unidadesEnCarrito: Int get() = lineas.sumOf { it.cantidad }
 }
@@ -77,6 +83,7 @@ class SalesViewModel(
     private val clienteRepository: ClienteRepository,
     private val ventaRepository: VentaRepository,
     fiadoRepository: FiadoRepository,
+    categoriaRepository: CategoriaRepository,
 ) : ViewModel() {
 
     private val _mensaje = MutableStateFlow<String?>(null)
@@ -85,7 +92,12 @@ class SalesViewModel(
     private val busqueda = MutableStateFlow("")
     private val carrito = MutableStateFlow(Carrito())
 
+    /** Categoría elegida en Nueva venta; "" = todas. */
+    private val categoria = MutableStateFlow("")
+
     private val productos = productoRepository.observarTodos()
+    private val categorias = categoriaRepository.observarTodas()
+    private val catalogo = combine(productos, categorias) { p, c -> p to c }
     private val semana = temporadaRepository.observarSeccionAbierta()
     private val clientes = clienteRepository.observarActivos()
     private val ventas = semana.flatMapLatest { s ->
@@ -106,15 +118,19 @@ class SalesViewModel(
     /** Fiados pendientes por id (el fiado de una venta tiene el mismo id que la venta). */
     private var fiadosPorId: Map<String, Fiado> = emptyMap()
 
-    private val datos = combine(productos, semana, clientes, ventas, fiadoRepository.observarPendientes()) { p, s, c, v, f ->
+    private val datos = combine(catalogo, semana, clientes, ventas, fiadoRepository.observarPendientes()) { (p, cats), s, c, v, f ->
         fiadosPorId = f.associateBy { it.id }
-        Datos(p, s, c, v)
+        Datos(p, s, c, v, cats)
     }
 
-    val uiState: StateFlow<SalesUiState> = combine(datos, busqueda, carrito) { d, texto, car ->
+    val uiState: StateFlow<SalesUiState> = combine(datos, busqueda, carrito, categoria) { d, texto, car, catElegida ->
         productosPorId = d.productos.associateBy { it.id }
         val vendibles = d.productos.filter { it.vendible && it.activo }
         val filtro = texto.paraBuscar()
+        val conVendibles = vendibles.map { it.categoriaID }.toSet()
+        val categoriasVisibles = d.categorias.filter { it.id in conVendibles && it.activo }.sortedBy { it.nombre.lowercase() }
+        // Si la categoría elegida ya no tiene productos vendibles, se vuelve a "todas".
+        val cat = catElegida.takeIf { id -> categoriasVisibles.any { it.id == id } }.orEmpty()
         val lineas = car.cantidades.mapNotNull { (id, n) ->
             productosPorId[id]?.let { LineaVenta(it, n) }
         }.sortedBy { it.producto.nombre.lowercase() }
@@ -124,6 +140,7 @@ class SalesViewModel(
             busqueda = texto,
             productos = vendibles
                 .filter { filtro.isEmpty() || it.nombre.paraBuscar().contains(filtro) }
+                .filter { cat.isEmpty() || it.categoriaID == cat }
                 .sortedBy { it.nombre.lowercase() },
             carrito = car,
             lineas = lineas,
@@ -131,11 +148,17 @@ class SalesViewModel(
             clientes = d.clientes,
             ventas = d.ventas,
             totales = totalesVentas(d.ventas),
+            categorias = categoriasVisibles,
+            categoriaId = cat,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SalesUiState())
 
     fun buscar(texto: String) {
         busqueda.value = texto
+    }
+
+    fun elegirCategoria(id: String) {
+        categoria.value = id
     }
 
     fun agregar(productoId: String) = cambiarCantidad(productoId, +1)
@@ -255,6 +278,7 @@ class SalesViewModel(
         val semana: Seccion?,
         val clientes: List<Cliente>,
         val ventas: List<Transaccion>,
+        val categorias: List<Categoria>,
     )
 
     companion object {
@@ -268,6 +292,7 @@ class SalesViewModel(
                     c.clienteRepository,
                     c.ventaRepository,
                     c.fiadoRepository,
+                    c.categoriaRepository,
                 )
             }
         }

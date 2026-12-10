@@ -2,6 +2,7 @@ package com.josliblue.puestito.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
@@ -48,5 +49,14 @@ class DineroTest {
     @Test
     fun formatea_como_moneda() {
         assertEquals("$1,234.50", Dinero.formatear(1234.5, Locale.US))
+    }
+
+    @Test
+    fun la_moneda_es_el_dolar() {
+        assertEquals("$1.234,50", 1234.5.comoMoneda())
+        assertEquals("$12,50", 12.5.comoMoneda())
+        assertEquals("-$3,00", (-3.0).comoMoneda())
+        val texto = 12.5.comoMoneda()
+        assertTrue(texto.contains("$") && !texto.contains("€"))
     }
 }

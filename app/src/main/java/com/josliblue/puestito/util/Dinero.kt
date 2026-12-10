@@ -2,7 +2,10 @@ package com.josliblue.puestito.util
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
+import java.util.Currency
 import java.util.Locale
 
 /**
@@ -40,9 +43,28 @@ object Dinero {
         return BigDecimal.valueOf(valor).divide(BigDecimal(partes), 4, RoundingMode.HALF_UP).toDouble()
     }
 
-    /** Formato de moneda según el idioma y país del teléfono (ej. "S/ 12.50" en es-PE). */
-    fun formatear(valor: Double, locale: Locale = Locale.getDefault()): String =
-        NumberFormat.getCurrencyInstance(locale).format(redondear(valor))
+    /** Formato de Ecuador: la moneda es el dólar, con coma decimal y punto de miles. */
+    val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
+
+    /**
+     * Monto en dólares (USD). Por defecto con formato de Ecuador, fijo, sin depender del
+     * idioma del teléfono: 1234.5 -> "$1.234,50" y -3 -> "-$3,00".
+     * Con otro [locale] usa el formato de ese país, pero siempre en dólares.
+     */
+    fun formatear(valor: Double, locale: Locale = LOCALE_EC): String {
+        val monto = redondear(valor)
+        if (locale != LOCALE_EC) {
+            return NumberFormat.getCurrencyInstance(locale)
+                .apply { currency = Currency.getInstance("USD") }
+                .format(monto)
+        }
+        val simbolos = DecimalFormatSymbols(LOCALE_EC).apply {
+            decimalSeparator = ','
+            groupingSeparator = '.'
+        }
+        val numero = DecimalFormat("#,##0.00", simbolos).format(kotlin.math.abs(monto))
+        return (if (monto < 0) "-$" else "$") + numero
+    }
 
     /**
      * Lee lo que el usuario escribe en un campo de monto. Acepta "12.5", "12,50" y espacios.
@@ -62,4 +84,4 @@ object Dinero {
 fun Double.redondeado(): Double = Dinero.redondear(this)
 
 /** Atajo: `total.comoMoneda()` */
-fun Double.comoMoneda(locale: Locale = Locale.getDefault()): String = Dinero.formatear(this, locale)
+fun Double.comoMoneda(locale: Locale = Dinero.LOCALE_EC): String = Dinero.formatear(this, locale)

@@ -303,7 +303,7 @@ fun ProductoScreen(
     }
 }
 
-/** Ej.: "PACK de 24 · S/ 10.00 · S/ 0.42 c/u" */
+/** Ej.: "PACK de 24 · $10,00 · $0,42 c/u" */
 private fun textoPrecio(precio: Precio): String {
     val unidad = Dinero.dividir(precio.valorCompra, precio.cantidadEnPack.coerceAtLeast(1))
     return if (precio.presentacion == Presentacion.PACK) {
