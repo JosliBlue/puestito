@@ -90,6 +90,8 @@ data class Fiado(
     /** valor − suma de abonos */
     val saldo: Double = 0.0,
     val estado: EstadoFiado = EstadoFiado.PENDIENTE,
+    /** true si se anuló la venta que lo originó. */
+    val anulado: Boolean = false,
 )
 
 /** usuarios/{uid}/fiados/{fiadoID}/abonos/{abonoID} */

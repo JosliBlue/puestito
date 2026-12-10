@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -37,7 +38,10 @@ import com.josliblue.puestito.ui.common.IndicadorSemana
 import com.josliblue.puestito.ui.inventory.InventoryScreen
 import com.josliblue.puestito.ui.producto.ProductoScreen
 import com.josliblue.puestito.ui.producto.ProductoViewModel
-import com.josliblue.puestito.ui.sales.SalesScreen
+import com.josliblue.puestito.ui.sales.DeudoresScreen
+import com.josliblue.puestito.ui.sales.HistorialVentasScreen
+import com.josliblue.puestito.ui.sales.NuevaVentaScreen
+import com.josliblue.puestito.ui.sales.VentasScreen
 
 private const val INVENTORY_ROUTE = "inventory"
 private const val SALES_ROUTE = "sales"
@@ -48,11 +52,17 @@ private const val PRODUCTO_ROUTE = "producto/{${ProductoViewModel.ARG_PRODUCTO_I
 private const val CATEGORIAS_ROUTE = "categorias"
 private const val TIENDAS_ROUTE = "tiendas"
 
+// Pantallas que se abren desde Ventas.
+private const val NUEVA_VENTA_ROUTE = "venta/nueva"
+private const val HISTORIAL_VENTAS_ROUTE = "ventas/historial"
+private const val DEUDORES_ROUTE = "ventas/deudores"
+
 private fun rutaProducto(id: String) = "producto/$id"
 
 /** Pestaña de la barra inferior a la que pertenece una ruta. */
 private fun pestana(ruta: String?): String? = when (ruta) {
     PRODUCTO_ROUTE, CATEGORIAS_ROUTE, TIENDAS_ROUTE -> INVENTORY_ROUTE
+    NUEVA_VENTA_ROUTE, HISTORIAL_VENTAS_ROUTE, DEUDORES_ROUTE -> SALES_ROUTE
     else -> ruta
 }
 
@@ -194,7 +204,29 @@ fun MainScreen() {
                 )
             }
             composable(SALES_ROUTE) {
-                SalesScreen(contentPadding = innerPadding)
+                VentasScreen(
+                    contentPadding = innerPadding,
+                    onNuevaVenta = { navController.navigate(NUEVA_VENTA_ROUTE) },
+                    onVerVentas = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
+                    onVerDeudores = { navController.navigate(DEUDORES_ROUTE) },
+                )
+            }
+            // Estas pantallas traen su propio Scaffold con los insets normales: se les quita
+            // el espacio de la barra inferior y la barra de estado que ya da este Scaffold.
+            composable(NUEVA_VENTA_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    NuevaVentaScreen(onVolver = { navController.popBackStack(SALES_ROUTE, inclusive = false) })
+                }
+            }
+            composable(HISTORIAL_VENTAS_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    HistorialVentasScreen(onVolver = { navController.popBackStack(SALES_ROUTE, inclusive = false) })
+                }
+            }
+            composable(DEUDORES_ROUTE) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    DeudoresScreen(onVolver = { navController.popBackStack(SALES_ROUTE, inclusive = false) })
+                }
             }
             composable(PETTY_CASH_ROUTE) {
                 PettyCashScreen(contentPadding = innerPadding)

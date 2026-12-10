@@ -10,11 +10,14 @@ import com.josliblue.puestito.data.fotos.CloudinaryUploader
 import com.josliblue.puestito.data.fotos.FotoProcesador
 import com.josliblue.puestito.data.repository.AuthRepository
 import com.josliblue.puestito.data.repository.CategoriaRepository
+import com.josliblue.puestito.data.repository.FiadoRepository
+import com.josliblue.puestito.data.repository.ClienteRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
 import com.josliblue.puestito.data.repository.TemporadaRepository
 import com.josliblue.puestito.data.repository.TiendaRepository
 import com.josliblue.puestito.data.repository.TransaccionRepository
 import com.josliblue.puestito.data.repository.UsuarioRepository
+import com.josliblue.puestito.data.repository.VentaRepository
 
 /**
  * Inyección de dependencias manual (sin Hilt).
@@ -58,6 +61,12 @@ class AppContainer(context: Context) {
     val transaccionRepository = TransaccionRepository(::rutas)
 
     val temporadaRepository = TemporadaRepository(firestore, ::rutas)
+
+    val clienteRepository = ClienteRepository(::rutas)
+
+    val ventaRepository = VentaRepository(firestore, ::rutas)
+
+    val fiadoRepository = FiadoRepository(::rutas)
 
     val fotoProcesador = FotoProcesador(context.applicationContext)
 
