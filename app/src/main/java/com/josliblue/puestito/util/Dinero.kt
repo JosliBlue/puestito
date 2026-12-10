@@ -34,6 +34,12 @@ object Dinero {
         return BigDecimal.valueOf(valor).divide(BigDecimal(partes), 2, RoundingMode.HALF_UP).toDouble()
     }
 
+    /** valor ÷ partes con 4 decimales. Solo para costo por unidad; los totales se redondean a 2. */
+    fun dividirCosto(valor: Double, partes: Int): Double {
+        require(partes > 0) { "partes debe ser mayor que 0" }
+        return BigDecimal.valueOf(valor).divide(BigDecimal(partes), 4, RoundingMode.HALF_UP).toDouble()
+    }
+
     /** Formato de moneda según el idioma y país del teléfono (ej. "S/ 12.50" en es-PE). */
     fun formatear(valor: Double, locale: Locale = Locale.getDefault()): String =
         NumberFormat.getCurrencyInstance(locale).format(redondear(valor))

@@ -30,6 +30,12 @@ class DineroTest {
     }
 
     @Test
+    fun costo_por_unidad_con_cuatro_decimales() {
+        // pack de 12 a 10.00 -> 0.8333 por unidad (con 2 decimales serían 0.83)
+        assertEquals(0.8333, Dinero.dividirCosto(10.0, 12), 0.0)
+    }
+
+    @Test
     fun parsea_lo_que_escribe_el_usuario() {
         assertEquals(12.5, Dinero.parsear("12.5")!!, 0.0)
         assertEquals(12.5, Dinero.parsear(" 12,50 ")!!, 0.0)

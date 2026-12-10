@@ -21,6 +21,8 @@ data class Temporada(
 data class Seccion(
     @DocumentId val id: String = "",
     val temporadaID: String = "",
+    /** 1, 2, 3… dentro de la temporada. */
+    val numero: Int = 0,
     @ServerTimestamp val fechaInicio: Timestamp? = null,
     val fechaFin: Timestamp? = null,
     val estado: Estado = Estado.ABIERTA,

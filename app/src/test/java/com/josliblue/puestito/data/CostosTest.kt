@@ -13,7 +13,7 @@ class CostosTest {
 
     @Test
     fun costo_por_unidad_divide_el_pack() {
-        assertEquals(0.42, costoPorUnidad(packMayorista), 0.0)
+        assertEquals(0.4167, costoPorUnidad(packMayorista), 0.0)
         assertEquals(0.5, costoPorUnidad(unidadBarrio), 0.0)
     }
 

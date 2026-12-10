@@ -11,6 +11,7 @@ import com.josliblue.puestito.data.fotos.FotoProcesador
 import com.josliblue.puestito.data.repository.AuthRepository
 import com.josliblue.puestito.data.repository.CategoriaRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
+import com.josliblue.puestito.data.repository.TemporadaRepository
 import com.josliblue.puestito.data.repository.TiendaRepository
 import com.josliblue.puestito.data.repository.TransaccionRepository
 import com.josliblue.puestito.data.repository.UsuarioRepository
@@ -55,6 +56,8 @@ class AppContainer(context: Context) {
     val productoRepository = ProductoRepository(firestore, ::rutas)
 
     val transaccionRepository = TransaccionRepository(::rutas)
+
+    val temporadaRepository = TemporadaRepository(firestore, ::rutas)
 
     val fotoProcesador = FotoProcesador(context.applicationContext)
 

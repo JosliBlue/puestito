@@ -9,6 +9,11 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -16,7 +21,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
@@ -26,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import com.josliblue.puestito.ui.cash.PettyCashScreen
 import com.josliblue.puestito.ui.catalogo.CategoriasScreen
 import com.josliblue.puestito.ui.catalogo.TiendasScreen
+import com.josliblue.puestito.ui.common.IndicadorSemana
 import com.josliblue.puestito.ui.inventory.InventoryScreen
 import com.josliblue.puestito.ui.producto.ProductoScreen
 import com.josliblue.puestito.ui.producto.ProductoViewModel
@@ -106,23 +114,43 @@ fun MainScreen() {
         )
     )
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = pestana(currentBackStackEntry?.destination?.route)
+    val rutaReal = currentBackStackEntry?.destination?.route
+    val currentRoute = pestana(rutaReal)
+
+    /** Cambia de pestaña igual que la barra inferior (guarda y restaura el estado de cada una). */
+    fun irAPestana(ruta: String) {
+        navController.navigate(ruta) {
+            popUpTo(INVENTORY_ROUTE) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     Scaffold(
+        // Franja fina compartida con la semana abierta, solo en las 3 pestañas principales
+        // (no en Producto, Categorías ni Tiendas). Va encima de la barra de cada pestaña.
+        topBar = {
+            if (rutaReal in destinations.map { it.route }) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    IndicadorSemana(onClick = { irAPestana(PETTY_CASH_ROUTE) })
+                }
+            }
+        },
         bottomBar = {
             NavigationBar {
                 destinations.forEach { destination ->
                     NavigationBarItem(
                         selected = currentRoute == destination.route,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(INVENTORY_ROUTE) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { irAPestana(destination.route) },
                         icon = { destination.icon(currentRoute == destination.route) },
                         label = { Text(destination.label) }
                     )
