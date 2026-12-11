@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.cash
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -248,7 +249,7 @@ private fun SinTemporada(onIniciar: () -> Unit) {
     }
 }
 
-/** Los dos valores dla temporada: fondo inicial y flujo de caja neto (acumulado, con la sección en curso). */
+/** Los dos valores de la temporada: fondo inicial y flujo de caja neto (acumulado, con la sección en curso). */
 @Composable
 private fun TarjetaTemporada(temporada: Temporada, uiState: PettyCashUiState) {
     val flujo = uiState.puntos.lastOrNull()?.flujo ?: 0.0
@@ -525,12 +526,12 @@ internal fun Timestamp?.corta(): String =
     this?.toDate()?.let { SimpleDateFormat("d MMM", Locale.forLanguageTag("es")).format(it) } ?: "hoy"
 
 /**
- * Los tres gráficos dla temporada en tarjetas que se deslizan de lado (HorizontalPager nativo),
- * con puntitos debajo: ventas vs. compras, gastos y deudas, y flujo de caja neto. Mismo alto.
+ * Las tarjetas de la temporada que se deslizan de lado (HorizontalPager nativo), con puntitos debajo:
+ * ventas vs. compras, gastos y deudas, flujo de caja neto, y ganancia y productos. Mismo alto.
  */
 @Composable
 private fun CarruselGraficos(uiState: PettyCashUiState) {
-    val paginas = 3
+    val paginas = 4
     val estado = rememberPagerState { paginas }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalPager(
@@ -547,6 +548,9 @@ private fun CarruselGraficos(uiState: PettyCashUiState) {
                     BarrasSecciones(uiState.puntos, Modifier.verticalScroll(rememberScrollState()))
                 }
                 2 -> TarjetaFlujo(uiState, Modifier.fillMaxSize())
+                3 -> TarjetaGrafico("Ganancia y productos", modifier = Modifier.fillMaxSize()) {
+                    ResumenGanancia(uiState, Modifier.fillMaxSize())
+                }
                 else -> TarjetaGrafico(
                     "Gastos y deudas",
                     "Por sección: compras y gastos, y lo vendido al fiado. Toca una sección para ver los montos.",
@@ -568,6 +572,64 @@ private fun CarruselGraficos(uiState: PettyCashUiState) {
                             CircleShape
                         )
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Ganancia hasta la última sección cerrada ([cierreTemporada]) y los 5 productos más vendidos
+ * de la temporada. Lo que antes estaba en "Reporte de la temporada" de Perfil.
+ */
+@Composable
+private fun ResumenGanancia(uiState: PettyCashUiState, modifier: Modifier = Modifier) {
+    val cierre = uiState.cierre
+    val ultimaCerrada = uiState.secciones.filter { it.resumen != null }.maxOfOrNull { it.numero }
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (cierre == null || ultimaCerrada == null) {
+            Text(
+                "La ganancia aparece al cerrar la primera sección.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text("Ganancia", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                cierre.ganancia.comoMoneda(),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (cierre.ganancia < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "Hasta la sección $ultimaCerrada cerrada",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Fila("Fondo final", cierre.fondoFinal)
+            Fila("Ahorros acumulados", cierre.ahorros)
+            Fila("Inventario final", cierre.inventarioFinal)
+        }
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Text("Productos más vendidos", style = MaterialTheme.typography.titleSmall)
+        val top = uiState.productosVendidos.take(5)
+        if (top.isEmpty()) {
+            Text(
+                "Todavía no hay ventas en esta temporada.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        top.forEach { p ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(p.nombre, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${p.unidades} u. · margen " + (p.margenPorcentaje?.let { String.format(Locale.US, "%.0f%%", it) } ?: "—"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(p.ingresos.comoMoneda(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -59,7 +58,6 @@ import com.josliblue.puestito.ui.common.rememberCuenta
 fun PerfilScreen(
     onVolver: () -> Unit,
     onVentasSeccion: () -> Unit,
-    onReporteTemporada: () -> Unit,
     onTemporadasAnteriores: () -> Unit,
     onHistorial: () -> Unit,
     viewModel: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
@@ -97,7 +95,6 @@ fun PerfilScreen(
             item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la sección", onVentasSeccion, clave = "ventas-seccion") }
 
             item { Seccion("Caja chica") }
-            item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada, clave = "reporte-temporada") }
             item { Opcion(Icons.Filled.History, "Temporadas anteriores", onTemporadasAnteriores, clave = "temporadas") }
             item { Opcion(Icons.AutoMirrored.Filled.ListAlt, "Historial", onHistorial, clave = "historial") }
 

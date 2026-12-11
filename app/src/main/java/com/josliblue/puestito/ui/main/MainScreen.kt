@@ -58,7 +58,6 @@ private const val SALES_ROUTE = "sales"
 private const val PETTY_CASH_ROUTE = "petty_cash"
 
 // Pantallas que se abren desde Caja chica.
-private const val REPORTE_ROUTE = "caja/reporte"
 private const val TEMPORADAS_ROUTE = "caja/temporadas"
 private const val TEMPORADA_ROUTE = "caja/temporadas/{temporadaId}"
 private const val HISTORIAL_ROUTE = "perfil/historial"
@@ -100,7 +99,7 @@ private fun pestana(ruta: String?): String? = when (ruta) {
     NUEVA_COMPRA_ROUTE, HISTORIAL_COMPRAS_ROUTE, PRODUCTOS_ROUTE -> INVENTORY_ROUTE
     NUEVA_VENTA_ROUTE, HISTORIAL_VENTAS_ROUTE, DEUDORES_ROUTE,
     CLIENTES_ROUTE, CLIENTE_ROUTE -> SALES_ROUTE
-    REPORTE_ROUTE, TEMPORADAS_ROUTE, TEMPORADA_ROUTE -> PETTY_CASH_ROUTE
+    TEMPORADAS_ROUTE, TEMPORADA_ROUTE -> PETTY_CASH_ROUTE
     else -> ruta
 }
 
@@ -336,7 +335,6 @@ fun MainScreen() {
                     PerfilScreen(
                         onVolver = { navController.popBackStack() },
                         onVentasSeccion = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
-                        onReporteTemporada = { navController.navigate(REPORTE_ROUTE) },
                         onTemporadasAnteriores = { navController.navigate(TEMPORADAS_ROUTE) },
                         onHistorial = { navController.navigate(HISTORIAL_ROUTE) },
                     )
@@ -345,11 +343,6 @@ fun MainScreen() {
             pantalla(HISTORIAL_ROUTE, clave = { "historial" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     HistorialScreen(onVolver = { navController.popBackStack() })
-                }
-            }
-            pantalla(REPORTE_ROUTE, clave = { "reporte-temporada" }) {
-                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
-                    ReporteTemporadaScreen(temporadaId = null, onVolver = { navController.popBackStack() })
                 }
             }
             pantalla(TEMPORADAS_ROUTE, clave = { "temporadas" }) {

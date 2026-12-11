@@ -129,10 +129,10 @@ data class GastosDeudasSeccion(
 )
 
 /**
- * Una entrada por sección dla temporada, en orden.
+ * Una entrada por sección de la temporada, en orden.
  * @param puntos las secciones con sus compras (de [puntosSecciones]).
- * @param secciones las secciones dla temporada, para saber el número de cada seccionID.
- * @param transacciones las transacciones dla temporada.
+ * @param secciones las secciones de la temporada, para saber el número de cada seccionID.
+ * @param transacciones las transacciones de la temporada.
  */
 fun gastosYDeudasPorSeccion(
     puntos: List<PuntoSeccion>,

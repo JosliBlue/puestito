@@ -1,5 +1,7 @@
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.data.ventasPorProducto
+import com.josliblue.puestito.data.VentaProducto
 import com.josliblue.puestito.data.model.Transaccion
 import com.josliblue.puestito.data.gastosYDeudasPorSeccion
 import com.josliblue.puestito.data.GastosDeudasSeccion
@@ -58,8 +60,10 @@ data class PettyCashUiState(
     /** Sugerencia para abrir la temporada o la sección siguiente. */
     val inicio: InicioSeccion = InicioSeccion(1, 0.0, 0.0),
     val flujoAnterior: Double = 0.0,
-    /** Transacciones dla temporada (para las deudas por sección). */
+    /** Transacciones de la temporada (para las deudas por sección). */
     val transaccionesTemporada: List<Transaccion> = emptyList(),
+    /** Productos más vendidos de la temporada (ventas no anuladas), con el costo por unidad actual. */
+    val productosVendidos: List<VentaProducto> = emptyList(),
 ) {
     val efectivoEsperado: Double
         get() = seccionAbierta?.let { efectivoEsperado(it.fondoInicial, movimientos) } ?: 0.0
@@ -98,15 +102,18 @@ class PettyCashViewModel(
         else transaccionRepository.observarDeSeccion(s.id).map { movimientosDe(it) }
     }
 
-    private val inventario = productoRepository.observarTodos().map { valorInventario(it) }
+    private val productos = productoRepository.observarTodos()
+    private val inventario = productos.map { valorInventario(it) }
 
     private val transaccionesTemporada = temporada.flatMapLatest { t ->
         if (t == null) flowOf(emptyList()) else transaccionRepository.observarDeTemporada(t.id)
     }
-    private val datos = combine(inventario, transaccionesTemporada) { inv, tr -> inv to tr }
+    private val datos = combine(inventario, transaccionesTemporada, productos) { inv, tr, p ->
+        Triple(inv, tr, ventasPorProducto(tr, p.associate { it.id to it.costoUnitario }))
+    }
 
     val uiState: StateFlow<PettyCashUiState> =
-        combine(temporada, seccionAbierta, secciones, movimientos, datos) { t, s, lista, mov, (inv, tr) ->
+        combine(temporada, seccionAbierta, secciones, movimientos, datos) { t, s, lista, mov, (inv, tr, vendidos) ->
             PettyCashUiState(
                 cargando = false,
                 temporada = t,
@@ -118,6 +125,7 @@ class PettyCashViewModel(
                 else inicioSiguienteSeccion(lista, t.fondoInicial, t.inventarioInicial),
                 flujoAnterior = flujoAnterior(lista),
                 transaccionesTemporada = tr,
+                productosVendidos = vendidos,
             )
         }.stateIn(
             viewModelScope,
@@ -134,7 +142,7 @@ class PettyCashViewModel(
         return escribir("No se pudo iniciar la temporada.") { temporadaRepository.abrirTemporada(fondo, inventario) }
     }
 
-    /** Abre la sección siguiente dla temporada abierto. @return true si se guardó. */
+    /** Abre la sección siguiente de la temporada abierto. @return true si se guardó. */
     fun abrirSeccion(fondoTexto: String, inventarioTexto: String): Boolean {
         val estado = uiState.value
         val temporada = estado.temporada ?: return falso("Primero inicia una temporada.")
