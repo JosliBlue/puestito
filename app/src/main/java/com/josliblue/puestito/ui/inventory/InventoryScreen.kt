@@ -116,7 +116,7 @@ import coil3.compose.AsyncImage
 /**
  * Inventario:
  * 1. Tarjeta grande "Nueva compra".
- * 2. Historial de gastos (últimas 3 compras o gastos) con "Ver todos".
+ * 2. Historial de gastos (últimas 3 compras o gastos de la sección actual) con "Ver todos".
  * 3. Productos: fila horizontal con los activos en orden alfabético (hasta 10)
  *    y "Ver todos", que abre [ProductosScreen] con todos los productos.
  * 4. Gestión: Categorías, Tiendas y Nuevo producto.
@@ -161,7 +161,7 @@ fun InventoryScreen(
             }
             item(key = "historial") {
                 Box(Modifier.padding(horizontal = 16.dp)) {
-                    HistorialGastos(gastos = uiState.gastosRecientes, onVerTodos = onVerCompras)
+                    HistorialGastos(gastos = uiState.gastosRecientes, seccionAbierta = uiState.seccionAbierta, onVerTodos = onVerCompras)
                 }
             }
             item(key = "productos") {
@@ -465,7 +465,7 @@ private fun BarraBusqueda(texto: String, onCambio: (String) -> Unit, onCerrar: (
 }
 
 @Composable
-private fun HistorialGastos(gastos: List<Transaccion>, onVerTodos: () -> Unit) {
+private fun HistorialGastos(gastos: List<Transaccion>, seccionAbierta: Boolean, onVerTodos: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -486,7 +486,8 @@ private fun HistorialGastos(gastos: List<Transaccion>, onVerTodos: () -> Unit) {
         OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             if (gastos.isEmpty()) {
                 Text(
-                    "Todavía no registras compras ni gastos.",
+                    if (seccionAbierta) "Todavía no hay compras ni gastos en esta sección."
+                    else "Abre una sección en Caja chica para ver sus compras y gastos.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp)

@@ -1,5 +1,6 @@
 package com.josliblue.puestito.ui.main
 
+import com.josliblue.puestito.ui.perfil.HistorialScreen
 import com.josliblue.puestito.ui.common.pantalla
 import com.josliblue.puestito.ui.common.LocalTransicionCompartida
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,6 +61,7 @@ private const val PETTY_CASH_ROUTE = "petty_cash"
 private const val REPORTE_ROUTE = "caja/reporte"
 private const val TEMPORADAS_ROUTE = "caja/temporadas"
 private const val TEMPORADA_ROUTE = "caja/temporadas/{temporadaId}"
+private const val HISTORIAL_ROUTE = "perfil/historial"
 
 // Pantallas que se abren desde Inventario.
 private const val PRODUCTO_ROUTE = "producto/{${ProductoViewModel.ARG_PRODUCTO_ID}}"
@@ -336,7 +338,13 @@ fun MainScreen() {
                         onVentasSeccion = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
                         onReporteTemporada = { navController.navigate(REPORTE_ROUTE) },
                         onTemporadasAnteriores = { navController.navigate(TEMPORADAS_ROUTE) },
+                        onHistorial = { navController.navigate(HISTORIAL_ROUTE) },
                     )
+                }
+            }
+            pantalla(HISTORIAL_ROUTE, clave = { "historial" }) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    HistorialScreen(onVolver = { navController.popBackStack() })
                 }
             }
             pantalla(REPORTE_ROUTE, clave = { "reporte-temporada" }) {

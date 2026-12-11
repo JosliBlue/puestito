@@ -1,5 +1,9 @@
 package com.josliblue.puestito.ui.inventory
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
+import com.josliblue.puestito.data.filtrarHistorial
+import com.josliblue.puestito.data.TipoHistorial
 import com.josliblue.puestito.util.paraBuscar
 import com.josliblue.puestito.data.model.Tienda
 import com.josliblue.puestito.data.repository.TemporadaRepository
@@ -61,7 +65,7 @@ data class InventoryUiState(
     val nombresCategoria: Map<String, String> = emptyMap(),
     /** id → nombre de todas las tiendas (también inactivas). */
     val nombresTienda: Map<String, String> = emptyMap(),
-    /** Últimas compras y gastos, para el historial de arriba. */
+    /** Últimas compras y gastos de la sección actual, para el historial de arriba. */
     val gastosRecientes: List<Transaccion> = emptyList(),
     /** Valor de toda la mercadería activa: stock × costo unitario. */
     val valorInventario: Double = 0.0,
@@ -112,14 +116,21 @@ class InventoryViewModel(
     }
 
     private val catalogos = recarga.flatMapLatest {
+        val seccion = temporadaRepository.observarSeccionAbierta()
+        // Historial de gastos: solo la sección actual (sin sección, vacío). No frena la pantalla: arranca vacío.
+        val gastos = seccion.flatMapLatest { s ->
+            if (s == null) flowOf(emptyList())
+            else transaccionRepository.observarDeSeccion(s.id).map { lista ->
+                filtrarHistorial(lista, TipoHistorial.GASTOS).filter { !it.anulada }.take(GASTOS_EN_INVENTARIO)
+            }
+        }.onStart { emit(emptyList()) }
         combine(
             categoriaRepository.observarTodas(),
             tiendaRepository.observarTodas(),
-            // El historial no debe frenar la pantalla: arranca vacío.
-            transaccionRepository.observarGastosRecientes().onStart { emit(emptyList()) },
-            temporadaRepository.observarSeccionAbierta(),
-        ) { categorias, tiendas, gastos, seccion ->
-            Catalogos(categorias, tiendas, gastos, seccion != null)
+            gastos,
+            seccion,
+        ) { categorias, tiendas, g, s ->
+            Catalogos(categorias, tiendas, g, s != null)
         }
     }
 
@@ -211,6 +222,7 @@ class InventoryViewModel(
     companion object {
         /** Productos por "página" de la carga por partes. */
         const val POR_PAGINA = 10
+        const val GASTOS_EN_INVENTARIO = 3
 
         /** Productos en la fila horizontal de Inventario. */
         const val MAX_FILA_PRODUCTOS = 10

@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.perfil
 
+import androidx.compose.material.icons.automirrored.filled.ListAlt
 import com.josliblue.puestito.ui.common.expandirDesde
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.josliblue.puestito.ui.common.BarraSecundaria
@@ -60,6 +61,7 @@ fun PerfilScreen(
     onVentasSeccion: () -> Unit,
     onReporteTemporada: () -> Unit,
     onTemporadasAnteriores: () -> Unit,
+    onHistorial: () -> Unit,
     viewModel: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
 ) {
     val cuenta = rememberCuenta()
@@ -97,6 +99,7 @@ fun PerfilScreen(
             item { Seccion("Caja chica") }
             item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada, clave = "reporte-temporada") }
             item { Opcion(Icons.Filled.History, "Temporadas anteriores", onTemporadasAnteriores, clave = "temporadas") }
+            item { Opcion(Icons.AutoMirrored.Filled.ListAlt, "Historial", onHistorial, clave = "historial") }
 
             item { Seccion("Cómo se calculan") }
             item { TarjetaFormulas(Modifier.padding(horizontal = 16.dp)) }
