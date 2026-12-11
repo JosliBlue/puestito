@@ -1,5 +1,6 @@
 package com.josliblue.puestito.di
 
+import com.josliblue.puestito.data.Preferencias
 import android.content.Context
 import androidx.credentials.CredentialManager
 import com.google.firebase.auth.FirebaseAuth
@@ -74,6 +75,9 @@ class AppContainer(context: Context) {
     val fotoProcesador = FotoProcesador(context.applicationContext)
 
     val cloudinaryUploader = CloudinaryUploader()
+
+    /** Ajustes locales (por ejemplo, ver productos inactivos), editables desde Perfil. */
+    val preferencias = Preferencias(context.applicationContext)
 
     companion object {
         /**

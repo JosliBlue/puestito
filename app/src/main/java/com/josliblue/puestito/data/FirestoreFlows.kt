@@ -1,5 +1,7 @@
 package com.josliblue.puestito.data
 
+import java.util.concurrent.Executors
+import java.util.concurrent.Executor
 import android.util.Log
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.Query
@@ -8,6 +10,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 private const val TAG = "FirestoreFlows"
+
+/**
+ * Hilo de fondo para convertir los documentos (toObjects usa reflexión y es lento con muchos):
+ * por defecto Firestore llama al listener en el hilo principal y eso trababa las listas.
+ */
+private val hiloFirestore: Executor = Executors.newSingleThreadExecutor { r ->
+    Thread(r, "firestore-listener").apply { isDaemon = true }
+}
 
 /**
  * Escucha una consulta en tiempo real y emite la lista convertida a [T].
@@ -26,7 +36,7 @@ fun <T : Any> observarLista(clase: Class<T>, consulta: () -> Query): Flow<List<T
         close()
         return@callbackFlow
     }
-    val registro = query.addSnapshotListener { snapshot, error ->
+    val registro = query.addSnapshotListener(hiloFirestore) { snapshot, error ->
         if (error != null) {
             Log.w(TAG, "Error escuchando ${clase.simpleName}", error)
             close()
@@ -46,7 +56,7 @@ fun <T : Any> observarDocumento(clase: Class<T>, documento: () -> DocumentRefere
         close()
         return@callbackFlow
     }
-    val registro = ref.addSnapshotListener { snapshot, error ->
+    val registro = ref.addSnapshotListener(hiloFirestore) { snapshot, error ->
         if (error != null) {
             Log.w(TAG, "Error escuchando ${clase.simpleName}", error)
             close()

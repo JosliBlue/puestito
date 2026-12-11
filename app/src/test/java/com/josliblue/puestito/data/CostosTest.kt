@@ -22,4 +22,23 @@ class CostosTest {
         assertEquals("mayorista", mejorPrecio(listOf(unidadBarrio, packMayorista))?.tiendaID)
         assertNull(mejorPrecio(emptyList()))
     }
+
+    @Test
+    fun al_crear_con_varios_precios_el_mejor_costo_es_el_mas_barato_por_unidad() {
+        val packA = Precio(id = "1", tiendaID = "A", presentacion = Presentacion.PACK, cantidadEnPack = 12, valorCompra = 6.0)
+        val unidadB = Precio(id = "2", tiendaID = "B", presentacion = Presentacion.UNIDAD, cantidadEnPack = 1, valorCompra = 0.55)
+        val costos = costosDeProducto(listOf(packA, unidadB))
+        assertEquals(0.5, costos.mejorCostoUnitario, 0.0)
+        assertEquals("A", costos.mejorCostoTiendaID)
+        // costoUnitario = el último precio registrado, como al guardar un precio.
+        assertEquals(0.55, costos.costoUnitario, 0.0)
+    }
+
+    @Test
+    fun sin_precios_los_costos_quedan_en_cero() {
+        val costos = costosDeProducto(emptyList())
+        assertEquals(0.0, costos.costoUnitario, 0.0)
+        assertEquals(0.0, costos.mejorCostoUnitario, 0.0)
+        assertEquals("", costos.mejorCostoTiendaID)
+    }
 }

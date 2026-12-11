@@ -20,7 +20,6 @@ import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.Temporada
 import com.josliblue.puestito.data.movimientosDe
 import com.josliblue.puestito.data.puntosSemanas
-import com.josliblue.puestito.data.repository.AuthRepository
 import com.josliblue.puestito.data.repository.ProductoRepository
 import com.josliblue.puestito.data.repository.TemporadaRepository
 import com.josliblue.puestito.data.repository.TransaccionRepository
@@ -54,7 +53,6 @@ data class PettyCashUiState(
     /** Sugerencia para abrir la temporada o la semana siguiente. */
     val inicio: InicioSemana = InicioSemana(1, 0.0, 0.0),
     val flujoAnterior: Double = 0.0,
-    val correo: String = "",
 ) {
     val efectivoEsperado: Double
         get() = semanaAbierta?.let { efectivoEsperado(it.fondoInicial, movimientos) } ?: 0.0
@@ -68,7 +66,6 @@ data class PettyCashUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PettyCashViewModel(
-    private val authRepository: AuthRepository,
     private val temporadaRepository: TemporadaRepository,
     transaccionRepository: TransaccionRepository,
     productoRepository: ProductoRepository,
@@ -103,12 +100,11 @@ class PettyCashViewModel(
                 inicio = if (t == null) InicioSemana(1, 0.0, inv)
                 else inicioSiguienteSemana(lista, t.fondoInicial, t.inventarioInicial),
                 flujoAnterior = flujoAnterior(lista),
-                correo = authRepository.usuarioActual?.email.orEmpty(),
             )
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
-            PettyCashUiState(correo = authRepository.usuarioActual?.email.orEmpty()),
+            PettyCashUiState(),
         )
 
     /** Abre la temporada y su semana 1. */
@@ -158,11 +154,6 @@ class PettyCashViewModel(
         _mensaje.value = null
     }
 
-    /** Al cerrar sesión, SesionViewModel lo detecta y vuelve al login. */
-    fun cerrarSesion() {
-        viewModelScope.launch { authRepository.cerrarSesion() }
-    }
-
     private fun leerMonto(texto: String, campo: String): Double? {
         val valor = Dinero.parsear(texto)
         if (valor == null || valor < 0) {
@@ -193,7 +184,7 @@ class PettyCashViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
-                PettyCashViewModel(c.authRepository, c.temporadaRepository, c.transaccionRepository, c.productoRepository)
+                PettyCashViewModel(c.temporadaRepository, c.transaccionRepository, c.productoRepository)
             }
         }
     }

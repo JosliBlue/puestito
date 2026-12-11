@@ -2,6 +2,9 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.josliblue.puestito.ui.common.FotoPerfil
 import com.josliblue.puestito.ui.common.expresivo
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.snapshotFlow
@@ -42,14 +45,10 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -109,9 +108,7 @@ import coil3.compose.AsyncImage
 fun InventoryScreen(
     contentPadding: PaddingValues,
     onAbrirProducto: (String) -> Unit,
-    onNuevoProducto: () -> Unit,
-    onAbrirCategorias: () -> Unit,
-    onAbrirTiendas: () -> Unit,
+    onPerfil: () -> Unit,
     onNuevaCompra: () -> Unit,
     onVerCompras: () -> Unit,
     viewModel: InventoryViewModel = viewModel(factory = InventoryViewModel.Factory)
@@ -136,12 +133,8 @@ fun InventoryScreen(
                 )
             } else {
                 BarraNormal(
-                    mostrarInactivos = filtro.mostrarInactivos,
                     onBuscar = viewModel::abrirBuscador,
-                    onNuevoProducto = onNuevoProducto,
-                    onAbrirCategorias = onAbrirCategorias,
-                    onAbrirTiendas = onAbrirTiendas,
-                    onMostrarInactivos = { viewModel.mostrarInactivos(!filtro.mostrarInactivos) },
+                    onPerfil = onPerfil,
                 )
             }
         }
@@ -175,8 +168,27 @@ fun InventoryScreen(
                 )
             },
         ) {
+            // Carga por partes: al quedar 6 elementos o menos para el final, pide los siguientes 10.
+            val estadoGrid = rememberLazyGridState()
+            val hayMas by rememberUpdatedState(uiState.hayMas)
+            LaunchedEffect(estadoGrid) {
+                snapshotFlow {
+                    val info = estadoGrid.layoutInfo
+                    val ultimo = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                    info.totalItemsCount > 0 && ultimo >= info.totalItemsCount - 1 - 6
+                }
+                    .distinctUntilChanged()
+                    .collect { cerca -> if (cerca && hayMas) viewModel.cargarMas() }
+            }
+            // Si la nueva parte sigue sin llenar la pantalla, pide otra.
+            LaunchedEffect(uiState.productos.size, hayMas) {
+                val info = estadoGrid.layoutInfo
+                val ultimo = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+                if (hayMas && info.totalItemsCount > 0 && ultimo >= info.totalItemsCount - 1 - 6) viewModel.cargarMas()
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
+                state = estadoGrid,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -203,9 +215,9 @@ fun InventoryScreen(
                 filaCompleta("resumen") {
                     Text(
                         text = if (filtro.buscando) {
-                            "${uiState.productos.size} resultados"
+                            "${uiState.totalFiltrados} resultados"
                         } else {
-                            "${uiState.productos.size} productos · Mercadería: ${uiState.valorInventario.comoMoneda()}"
+                            "${uiState.totalFiltrados} productos · Mercadería: ${uiState.valorInventario.comoMoneda()}"
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -216,7 +228,7 @@ fun InventoryScreen(
                     filaCompleta("vacio") {
                         Text(
                             text = when {
-                                uiState.totalProductos == 0 -> "Todavía no tienes productos."
+                                uiState.totalProductos == 0 -> "Aún no tienes productos. Agrégalos desde Perfil → Gestión."
                                 filtro.buscando -> "Ningún producto coincide con \"${filtro.busqueda}\"."
                                 else -> "No hay productos en esta categoría."
                             },
@@ -227,7 +239,7 @@ fun InventoryScreen(
                     }
                 }
 
-                items(uiState.productos, key = { it.id }) { producto ->
+                items(uiState.productos, key = { it.id }, contentType = { "producto" }) { producto ->
                     TarjetaProducto(
                         producto = producto,
                         categoria = uiState.nombresCategoria[producto.categoriaID],
@@ -236,8 +248,10 @@ fun InventoryScreen(
                     )
                 }
 
-                if (!filtro.buscando) {
-                    item(key = "agregar") { TarjetaAgregarProducto(onClick = onNuevoProducto) }
+                if (uiState.hayMas) {
+                    filaCompleta("cargando_mas") {
+                        Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), Alignment.Center) { LoadingIndicator() }
+                    }
                 }
             }
         }
@@ -252,45 +266,16 @@ private fun LazyGridScope.filaCompleta(key: String, contenido: @Composable () ->
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BarraNormal(
-    mostrarInactivos: Boolean,
     onBuscar: () -> Unit,
-    onNuevoProducto: () -> Unit,
-    onAbrirCategorias: () -> Unit,
-    onAbrirTiendas: () -> Unit,
-    onMostrarInactivos: () -> Unit,
+    onPerfil: () -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
     TopAppBar(
         title = { Text("Inventario", fontWeight = FontWeight.Bold) },
         actions = {
             IconButton(onClick = onBuscar, modifier = Modifier.expresivo()) {
                 Icon(Icons.Filled.Search, contentDescription = "Buscar producto")
             }
-            Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.expresivo()) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones")
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Nuevo producto") },
-                        onClick = { menu = false; onNuevoProducto() }, modifier = Modifier.expresivo()
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Categorías") },
-                        onClick = { menu = false; onAbrirCategorias() }, modifier = Modifier.expresivo()
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Tiendas") },
-                        onClick = { menu = false; onAbrirTiendas() }, modifier = Modifier.expresivo()
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text("Ver inactivos") },
-                        trailingIcon = { Checkbox(checked = mostrarInactivos, onCheckedChange = null) },
-                        onClick = { menu = false; onMostrarInactivos() }, modifier = Modifier.expresivo()
-                    )
-                }
-            }
+            FotoPerfil(onClick = onPerfil)
         },
         windowInsets = WindowInsets(0),
     )
@@ -584,20 +569,5 @@ private fun Etiqueta(texto: String, error: Boolean, modifier: Modifier = Modifie
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
-    }
-}
-
-@Composable
-private fun TarjetaAgregarProducto(onClick: () -> Unit) {
-    OutlinedCard(onClick = onClick, shape = RoundedCornerShape(20.dp), modifier = Modifier.expresivo()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().aspectRatio(0.75f).padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(4.dp))
-            Text("Agregar producto", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
     }
 }

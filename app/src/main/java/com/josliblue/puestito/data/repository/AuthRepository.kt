@@ -18,6 +18,14 @@ class AuthRepository(
     /** Usuario con sesión iniciada en este momento, o null. */
     val usuarioActual: FirebaseUser? get() = auth.currentUser
 
+    /** Nombre de la cuenta de Google, si lo hay. */
+    val nombre: String? get() = auth.currentUser?.displayName
+
+    val correo: String? get() = auth.currentUser?.email
+
+    /** Foto de perfil de la cuenta de Google, si la hay. */
+    val fotoUrl: String? get() = auth.currentUser?.photoUrl?.toString()
+
     /** Emite el usuario cada vez que se inicia o se cierra sesión. */
     val usuarioActualFlow: Flow<FirebaseUser?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser) }

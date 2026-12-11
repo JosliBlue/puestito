@@ -1,5 +1,8 @@
 package com.josliblue.puestito.ui.inventory
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
+import com.josliblue.puestito.data.Preferencias
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -41,8 +44,12 @@ data class InventoryUiState(
     /** true mientras se ve la rueda de "deslizar para recargar". */
     val refrescando: Boolean = false,
     val filtro: FiltroInventario = FiltroInventario(),
-    /** Productos que pasan el filtro. */
+    /** Productos que pasan el filtro, solo los primeros [limite] (carga por partes). */
     val productos: List<Producto> = emptyList(),
+    /** Cuántos pasan el filtro en total. */
+    val totalFiltrados: Int = 0,
+    /** Quedan productos por mostrar: al llegar al final se cargan más. */
+    val hayMas: Boolean = false,
     /** Cuántos productos hay en total (para distinguir "no hay" de "no coincide"). */
     val totalProductos: Int = 0,
     /** Categorías activas, para los chips de filtro. */
@@ -63,9 +70,15 @@ class InventoryViewModel(
     categoriaRepository: CategoriaRepository,
     tiendaRepository: TiendaRepository,
     transaccionRepository: TransaccionRepository,
+    preferencias: Preferencias,
 ) : ViewModel() {
 
-    private val filtro = MutableStateFlow(FiltroInventario())
+    private val filtroLocal = MutableStateFlow(FiltroInventario())
+
+    /** "Ver inactivos" ahora se cambia en Perfil y se guarda en el teléfono. */
+    private val filtro = combine(filtroLocal, preferencias.mostrarInactivos) { f, inactivos ->
+        f.copy(mostrarInactivos = inactivos)
+    }
 
     /** Cada vez que sube, se cierran y se vuelven a abrir los listeners de Firestore. */
     private val recarga = MutableStateFlow(0)
@@ -74,6 +87,9 @@ class InventoryViewModel(
     private val recargaRecibida = MutableStateFlow(0)
 
     private val refrescando = MutableStateFlow(false)
+
+    /** Carga por partes: cuántos productos se muestran ahora. */
+    private val limite = MutableStateFlow(POR_PAGINA)
 
     private val productos = recarga.flatMapLatest { n ->
         productoRepository.observarTodos().onEach { recargaRecibida.value = n }
@@ -93,12 +109,16 @@ class InventoryViewModel(
         catalogos,
         filtro,
         refrescando,
-    ) { productos, (categorias, tiendas, gastos), f, refrescandoAhora ->
+        limite,
+    ) { productos, (categorias, tiendas, gastos), f, refrescandoAhora, n ->
+        val filtrados = filtrarProductos(productos, f.busqueda.orEmpty(), f.categoriaId, f.mostrarInactivos)
         InventoryUiState(
             cargando = false,
             refrescando = refrescandoAhora,
             filtro = f,
-            productos = filtrarProductos(productos, f.busqueda.orEmpty(), f.categoriaId, f.mostrarInactivos),
+            productos = filtrados.take(n),
+            totalFiltrados = filtrados.size,
+            hayMas = filtrados.size > n,
             totalProductos = productos.size,
             categoriasActivas = categorias.filter { it.activo },
             nombresCategoria = categorias.associate { it.id to it.nombre },
@@ -106,7 +126,19 @@ class InventoryViewModel(
             gastosRecientes = gastos,
             valorInventario = valorInventario(productos),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InventoryUiState())
+    }
+        // Filtrar y sumar el inventario fuera del hilo principal.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InventoryUiState())
+
+    /** Muestra los siguientes [POR_PAGINA] productos (se llama al acercarse al final). */
+    fun cargarMas() {
+        if (uiState.value.hayMas) limite.value += POR_PAGINA
+    }
+
+    private fun reiniciarLimite() {
+        limite.value = POR_PAGINA
+    }
 
     /**
      * Deslizar para recargar: vuelve a abrir los listeners de Firestore.
@@ -127,26 +159,29 @@ class InventoryViewModel(
     }
 
     fun abrirBuscador() {
-        filtro.value = filtro.value.copy(busqueda = "")
+        reiniciarLimite()
+        filtroLocal.value = filtroLocal.value.copy(busqueda = "")
     }
 
     fun cerrarBuscador() {
-        filtro.value = filtro.value.copy(busqueda = null)
+        reiniciarLimite()
+        filtroLocal.value = filtroLocal.value.copy(busqueda = null)
     }
 
     fun buscar(texto: String) {
-        filtro.value = filtro.value.copy(busqueda = texto)
+        reiniciarLimite()
+        filtroLocal.value = filtroLocal.value.copy(busqueda = texto)
     }
 
     fun filtrarCategoria(categoriaId: String) {
-        filtro.value = filtro.value.copy(categoriaId = categoriaId)
-    }
-
-    fun mostrarInactivos(mostrar: Boolean) {
-        filtro.value = filtro.value.copy(mostrarInactivos = mostrar)
+        reiniciarLimite()
+        filtroLocal.value = filtroLocal.value.copy(categoriaId = categoriaId)
     }
 
     companion object {
+        /** Productos por "página" de la carga por partes. */
+        const val POR_PAGINA = 10
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
@@ -155,6 +190,7 @@ class InventoryViewModel(
                     c.categoriaRepository,
                     c.tiendaRepository,
                     c.transaccionRepository,
+                    c.preferencias,
                 )
             }
         }

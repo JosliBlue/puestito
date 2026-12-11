@@ -1,5 +1,6 @@
 package com.josliblue.puestito.data.repository
 
+import com.josliblue.puestito.data.costosDeProducto
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -56,16 +57,40 @@ class ProductoRepository(
      * Crea un producto nuevo con su stock inicial (en unidades).
      * @return el id del producto nuevo y el Task de la escritura.
      */
-    fun crear(datos: DatosProducto, stockInicial: Int): Pair<String, Task<Void>> {
+    fun crear(datos: DatosProducto, stockInicial: Int): Pair<String, Task<Void>> =
+        crearConPrecios(datos, stockInicial, emptyList())
+
+    /**
+     * Crea un producto nuevo y, en la MISMA escritura (WriteBatch), sus precios de compra por tienda.
+     * Funciona sin internet: queda en cola y se sube sola. Los costos del producto se calculan
+     * con [costosDeProducto] (costoUnitario = el último precio, mejor costo = el más barato).
+     * @return el id del producto nuevo y el Task de la escritura.
+     */
+    fun crearConPrecios(
+        datos: DatosProducto,
+        stockInicial: Int,
+        precios: List<DatosPrecio>,
+    ): Pair<String, Task<Void>> {
         val ref = rutas().productos().document()
-        val task = ref.set(
+        val batch = db.batch()
+        val nuevos = precios.map { p ->
+            val precioRef = rutas().precios(ref.id).document()
+            val precio = p.aPrecio(precioRef.id)
+            batch.set(precioRef, precio.aMapa())
+            precio
+        }
+        val costos = costosDeProducto(nuevos)
+        batch.set(
+            ref,
             datos.aMapa() + mapOf(
                 "stock" to if (datos.stockeable) stockInicial.coerceAtLeast(0) else 0,
-                "costoUnitario" to 0.0,
+                "costoUnitario" to costos.costoUnitario,
+                "mejorCostoUnitario" to costos.mejorCostoUnitario,
+                "mejorCostoTiendaID" to costos.mejorCostoTiendaID,
                 "activo" to true,
             )
         )
-        return ref.id to task
+        return ref.id to batch.commit()
     }
 
     /** Actualiza solo los campos del formulario. No toca stock ni costoUnitario. */
@@ -114,33 +139,16 @@ class ProductoRepository(
         datos: DatosPrecio,
         preciosActuales: List<Precio>,
     ): Task<Void> {
-        val cantidad = if (datos.presentacion == Presentacion.UNIDAD) 1 else datos.cantidadEnPack.coerceAtLeast(1)
-        val valor = Dinero.redondear(datos.valorCompra)
         val precioRef = if (precioId.isEmpty()) {
             rutas().precios(productoId).document()
         } else {
             rutas().precios(productoId).document(precioId)
         }
-        val nuevo = Precio(
-            id = precioRef.id,
-            tiendaID = datos.tiendaID,
-            presentacion = datos.presentacion,
-            cantidadEnPack = cantidad,
-            valorCompra = valor,
-        )
+        val nuevo = datos.aPrecio(precioRef.id)
         val todos = preciosActuales.filter { it.id != precioRef.id } + nuevo
 
         return db.batch()
-            .set(
-                precioRef,
-                mapOf(
-                    "tiendaID" to datos.tiendaID,
-                    "presentacion" to datos.presentacion.name,
-                    "cantidadEnPack" to cantidad,
-                    "valorCompra" to valor,
-                    "fechaActualizacion" to FieldValue.serverTimestamp(),
-                )
-            )
+            .set(precioRef, nuevo.aMapa())
             .update(
                 rutas().productos().document(productoId),
                 mapOf("costoUnitario" to costoPorUnidad(nuevo)) + camposMejorCosto(todos)
@@ -168,6 +176,24 @@ class ProductoRepository(
             "mejorCostoTiendaID" to (mejor?.tiendaID ?: ""),
         )
     }
+
+    /** Normaliza los datos del formulario: UNIDAD = 1 por pack, valor redondeado a centavos. */
+    private fun DatosPrecio.aPrecio(id: String) = Precio(
+        id = id,
+        tiendaID = tiendaID,
+        presentacion = presentacion,
+        cantidadEnPack = if (presentacion == Presentacion.UNIDAD) 1 else cantidadEnPack.coerceAtLeast(1),
+        valorCompra = Dinero.redondear(valorCompra),
+    )
+
+    /** Forma del documento de un precio de compra (la misma al crear y al editar). */
+    private fun Precio.aMapa(): Map<String, Any> = mapOf(
+        "tiendaID" to tiendaID,
+        "presentacion" to presentacion.name,
+        "cantidadEnPack" to cantidadEnPack,
+        "valorCompra" to valorCompra,
+        "fechaActualizacion" to FieldValue.serverTimestamp(),
+    )
 
     private fun DatosProducto.aMapa(): Map<String, Any> = mapOf(
         "nombre" to nombre.trim(),

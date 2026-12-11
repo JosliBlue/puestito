@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.ui.common.FotoPerfil
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
@@ -17,13 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,14 +61,14 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * Caja chica (Fase 6): gráficos de la temporada, la semana abierta, las fórmulas
+ * Caja chica (Fase 6): gráficos de la temporada, la semana abierta
  * y los botones para cerrar la semana o terminar la temporada.
+ * Las fórmulas, los reportes y cerrar sesión están en Perfil (la foto de arriba).
  */
 @Composable
 fun PettyCashScreen(
     contentPadding: PaddingValues,
-    onReportes: () -> Unit,
-    onTemporadas: () -> Unit,
+    onPerfil: () -> Unit,
     viewModel: PettyCashViewModel = viewModel(factory = PettyCashViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,12 +105,7 @@ fun PettyCashScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 item {
-                    Encabezado(
-                        correo = uiState.correo,
-                        onReportes = onReportes,
-                        onTemporadas = onTemporadas,
-                        onCerrarSesion = viewModel::cerrarSesion,
-                    )
+                    Encabezado(onPerfil = onPerfil)
                 }
 
                 val temporada = uiState.temporada
@@ -130,7 +123,6 @@ fun PettyCashScreen(
                             onAbrir = viewModel::abrirTemporada,
                         )
                     }
-                    item { TarjetaFormulas() }
                     return@LazyColumn
                 }
 
@@ -161,8 +153,6 @@ fun PettyCashScreen(
                         )
                     }
                 }
-
-                item { TarjetaFormulas() }
 
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -221,28 +211,15 @@ fun PettyCashScreen(
 }
 
 @Composable
-private fun Encabezado(
-    correo: String,
-    onReportes: () -> Unit,
-    onTemporadas: () -> Unit,
-    onCerrarSesion: () -> Unit,
-) {
-    var menu by remember { mutableStateOf(false) }
+private fun Encabezado(onPerfil: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("Caja chica", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            if (correo.isNotEmpty()) {
-                Text(correo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Box {
-            IconButton(onClick = { menu = true }, modifier = Modifier.expresivo()) { Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones") }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Reporte de la temporada") }, onClick = { menu = false; onReportes() }, modifier = Modifier.expresivo())
-                DropdownMenuItem(text = { Text("Temporadas anteriores") }, onClick = { menu = false; onTemporadas() }, modifier = Modifier.expresivo())
-                DropdownMenuItem(text = { Text("Cerrar sesión") }, onClick = { menu = false; onCerrarSesion() }, modifier = Modifier.expresivo())
-            }
-        }
+        Text(
+            "Caja chica",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
+        )
+        FotoPerfil(onClick = onPerfil)
     }
 }
 
@@ -318,32 +295,6 @@ private fun TarjetaSemanaAbierta(semana: Seccion, uiState: PettyCashUiState) {
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TarjetaFormulas() {
-    val formulas = listOf(
-        "Efectivo sobrante" to "Fondo inicial − compras y gastos",
-        "Efectivo esperado" to "Efectivo sobrante + ventas en efectivo y abonos",
-        "Ganancia" to "Ventas − compras + inventario final − inventario inicial",
-        "Flujo de caja neto" to "Flujo de la semana anterior + ventas − compras",
-        "Fondo de la semana siguiente" to "Efectivo contado − ahorros",
-        "Inventario" to "Σ stock × costo por unidad",
-    )
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Fórmulas", style = MaterialTheme.typography.titleMedium)
-            formulas.forEach { (nombre, formula) ->
-                Column {
-                    Text(nombre, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(formula, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
             }
         }
     }

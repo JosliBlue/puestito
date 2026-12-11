@@ -183,32 +183,8 @@ fun ProductoScreen(
                 )
             }
 
-            Button(
-                onClick = viewModel::guardar,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
-            ) {
-                Text("Guardar")
-            }
-
-            val producto = uiState.producto
-            if (!uiState.esNuevo && producto != null) {
-                if (producto.stockeable) {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Stock", style = MaterialTheme.typography.titleMedium)
-                            Text("${producto.stock} unidades", style = MaterialTheme.typography.headlineSmall)
-                            Text(
-                                "Costo por unidad: ${producto.costoUnitario.comoMoneda()} · " +
-                                    "Valor: ${Dinero.multiplicar(producto.costoUnitario, producto.stock).comoMoneda()}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            TextButton(onClick = { dialogoStock = true }, modifier = Modifier.expresivo()) { Text("Ajustar stock") }
-                        }
-                    }
-                }
-
+            // Precios de compra por tienda. Al crear van antes de Guardar (se guardan junto con el producto).
+            val seccionPrecios: @Composable () -> Unit = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -242,6 +218,36 @@ fun ProductoScreen(
                     )
                     HorizontalDivider()
                 }
+            }
+            if (uiState.esNuevo) seccionPrecios()
+
+            Button(
+                onClick = viewModel::guardar,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
+            ) {
+                Text("Guardar")
+            }
+
+            val producto = uiState.producto
+            if (!uiState.esNuevo && producto != null) {
+                if (producto.stockeable) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Stock", style = MaterialTheme.typography.titleMedium)
+                            Text("${producto.stock} unidades", style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                "Costo por unidad: ${producto.costoUnitario.comoMoneda()} · " +
+                                    "Valor: ${Dinero.multiplicar(producto.costoUnitario, producto.stock).comoMoneda()}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = { dialogoStock = true }, modifier = Modifier.expresivo()) { Text("Ajustar stock") }
+                        }
+                    }
+                }
+
+                seccionPrecios()
 
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(

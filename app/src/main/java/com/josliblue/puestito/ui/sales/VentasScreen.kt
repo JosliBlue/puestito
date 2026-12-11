@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.ui.common.FotoPerfil
 import com.josliblue.puestito.ui.common.expresivo
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonOutline
@@ -36,8 +36,6 @@ import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -52,7 +50,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,27 +80,18 @@ fun VentasScreen(
     onNuevaVenta: () -> Unit,
     onVerVentas: () -> Unit,
     onVerDeudores: () -> Unit,
-    onVerClientes: () -> Unit,
     onAbrirCliente: (String) -> Unit,
+    onPerfil: () -> Unit,
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var menu by remember { mutableStateOf(false) }
-
     Scaffold(
         modifier = Modifier.padding(contentPadding),
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
                 title = { Text("Ventas") },
-                actions = {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.expresivo()) { Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Ventas de la semana") }, onClick = { menu = false; onVerVentas() }, modifier = Modifier.expresivo())
-                        DropdownMenuItem(text = { Text("Deudores") }, onClick = { menu = false; onVerDeudores() }, modifier = Modifier.expresivo())
-                        DropdownMenuItem(text = { Text("Clientes") }, onClick = { menu = false; onVerClientes() }, modifier = Modifier.expresivo())
-                    }
-                },
+                actions = { FotoPerfil(onClick = onPerfil) },
                 windowInsets = WindowInsets(0),
             )
         }

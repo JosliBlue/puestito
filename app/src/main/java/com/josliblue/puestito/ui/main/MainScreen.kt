@@ -1,5 +1,6 @@
 package com.josliblue.puestito.ui.main
 
+import com.josliblue.puestito.ui.perfil.PerfilScreen
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -66,6 +67,11 @@ private const val HISTORIAL_VENTAS_ROUTE = "ventas/historial"
 private const val DEUDORES_ROUTE = "ventas/deudores"
 private const val CLIENTES_ROUTE = "clientes"
 private const val CLIENTE_ROUTE = "cliente/{clienteId}"
+
+/** Perfil: guarda de qué pestaña se abrió para dejarla marcada abajo. */
+private const val PERFIL_ROUTE = "perfil/{origen}"
+
+private fun rutaPerfil(origen: String) = "perfil/$origen"
 
 private fun rutaCliente(id: String) = "cliente/$id"
 
@@ -140,7 +146,9 @@ fun MainScreen() {
     )
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val rutaReal = currentBackStackEntry?.destination?.route
-    val currentRoute = pestana(rutaReal)
+    val currentRoute = if (rutaReal == PERFIL_ROUTE) {
+        currentBackStackEntry?.arguments?.getString("origen")
+    } else pestana(rutaReal)
 
     /** Cambia de pestaña igual que la barra inferior (guarda y restaura el estado de cada una). */
     fun irAPestana(ruta: String) {
@@ -176,9 +184,7 @@ fun MainScreen() {
                 InventoryScreen(
                     contentPadding = innerPadding,
                     onAbrirProducto = { id -> navController.navigate(rutaProducto(id)) },
-                    onNuevoProducto = { navController.navigate(rutaProducto(ProductoViewModel.NUEVO)) },
-                    onAbrirCategorias = { navController.navigate(CATEGORIAS_ROUTE) },
-                    onAbrirTiendas = { navController.navigate(TIENDAS_ROUTE) },
+                    onPerfil = { navController.navigate(rutaPerfil(INVENTORY_ROUTE)) },
                     onNuevaCompra = { navController.navigate(NUEVA_COMPRA_ROUTE) },
                     onVerCompras = { navController.navigate(HISTORIAL_COMPRAS_ROUTE) },
                 )
@@ -195,13 +201,14 @@ fun MainScreen() {
             composable(CATEGORIAS_ROUTE) {
                 CategoriasScreen(
                     contentPadding = innerPadding,
-                    onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) }
+                    // Se abre desde Perfil: vuelve a Perfil.
+                    onVolver = { navController.popBackStack() }
                 )
             }
             composable(TIENDAS_ROUTE) {
                 TiendasScreen(
                     contentPadding = innerPadding,
-                    onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) }
+                    onVolver = { navController.popBackStack() }
                 )
             }
             composable(NUEVA_COMPRA_ROUTE) {
@@ -220,8 +227,8 @@ fun MainScreen() {
                     onNuevaVenta = { navController.navigate(NUEVA_VENTA_ROUTE) },
                     onVerVentas = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
                     onVerDeudores = { navController.navigate(DEUDORES_ROUTE) },
-                    onVerClientes = { navController.navigate(CLIENTES_ROUTE) },
                     onAbrirCliente = { id -> navController.navigate(rutaCliente(id)) },
+                    onPerfil = { navController.navigate(rutaPerfil(SALES_ROUTE)) },
                 )
             }
             // Estas pantallas traen su propio Scaffold con los insets normales: se les quita
@@ -232,7 +239,7 @@ fun MainScreen() {
             }
             composable(HISTORIAL_VENTAS_ROUTE) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
-                    HistorialVentasScreen(onVolver = { navController.popBackStack(SALES_ROUTE, inclusive = false) })
+                    HistorialVentasScreen(onVolver = { navController.popBackStack() })
                 }
             }
             composable(DEUDORES_ROUTE) {
@@ -263,9 +270,26 @@ fun MainScreen() {
             composable(PETTY_CASH_ROUTE) {
                 PettyCashScreen(
                     contentPadding = innerPadding,
-                    onReportes = { navController.navigate(REPORTE_ROUTE) },
-                    onTemporadas = { navController.navigate(TEMPORADAS_ROUTE) },
+                    onPerfil = { navController.navigate(rutaPerfil(PETTY_CASH_ROUTE)) },
                 )
+            }
+            composable(
+                route = PERFIL_ROUTE,
+                arguments = listOf(navArgument("origen") { type = NavType.StringType })
+            ) {
+                Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
+                    PerfilScreen(
+                        onVolver = { navController.popBackStack() },
+                        onNuevoProducto = { navController.navigate(rutaProducto(ProductoViewModel.NUEVO)) },
+                        onCategorias = { navController.navigate(CATEGORIAS_ROUTE) },
+                        onTiendas = { navController.navigate(TIENDAS_ROUTE) },
+                        onVentasSemana = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
+                        onDeudores = { navController.navigate(DEUDORES_ROUTE) },
+                        onClientes = { navController.navigate(CLIENTES_ROUTE) },
+                        onReporteTemporada = { navController.navigate(REPORTE_ROUTE) },
+                        onTemporadasAnteriores = { navController.navigate(TEMPORADAS_ROUTE) },
+                    )
+                }
             }
             composable(REPORTE_ROUTE) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {

@@ -88,7 +88,10 @@ class ProductoViewModel(
     private val extra = MutableStateFlow(Extra())
 
     private val producto = if (esNuevo) flowOf(null) else productoRepository.observar(productoId)
-    private val precios = if (esNuevo) flowOf(emptyList()) else productoRepository.observarPrecios(productoId)
+    /** Al crear: precios por tienda que se guardarán junto con el producto (aún sin id en Firestore). */
+    private val preciosNuevos = MutableStateFlow<List<Precio>>(emptyList())
+
+    private val precios = if (esNuevo) preciosNuevos else productoRepository.observarPrecios(productoId)
     private val catalogos = combine(categoriaRepository.observarTodas(), tiendaRepository.observarTodas()) { c, t -> c to t }
 
     val uiState: StateFlow<ProductoUiState> = combine(form, producto, precios, catalogos, extra) { f, p, pr, (cats, tiendas), e ->
@@ -152,7 +155,10 @@ class ProductoViewModel(
             val stock = if (f.stockInicial.isBlank()) 0 else f.stockInicial.trim().toIntOrNull()
                 ?: return avisar("El stock inicial tiene que ser un número entero.")
             if (stock < 0) return avisar("El stock no puede ser negativo.")
-            escribir { productoRepository.crear(datos, stock).second }
+            val precios = preciosNuevos.value.map {
+                DatosPrecio(it.tiendaID, it.presentacion, it.cantidadEnPack, it.valorCompra)
+            }
+            escribir { productoRepository.crearConPrecios(datos, stock, precios).second }
         } else {
             escribir { productoRepository.actualizar(productoId, datos) }
         }
@@ -192,6 +198,24 @@ class ProductoViewModel(
             avisar("Escribe cuánto pagas, mayor que 0.")
             return false
         }
+        if (esNuevo) {
+            // Producto nuevo: el precio queda en la lista hasta tocar Guardar. Uno por tienda.
+            val lista = preciosNuevos.value
+            val reemplaza = lista.any { it.tiendaID == tiendaID && it.id != precioId }
+            val nuevo = Precio(
+                id = precioId.ifEmpty { "nuevo-" + System.nanoTime() },
+                tiendaID = tiendaID,
+                presentacion = presentacion,
+                cantidadEnPack = cantidad,
+                valorCompra = valor,
+            )
+            preciosNuevos.value = lista.filter { it.id != precioId && it.tiendaID != tiendaID } + nuevo
+            if (reemplaza) {
+                val tienda = uiState.value.tiendas.firstOrNull { it.id == tiendaID }?.nombre ?: "esa tienda"
+                avisar("Ya tenías un precio en $tienda: lo reemplacé.")
+            }
+            return true
+        }
         escribir {
             productoRepository.guardarPrecio(
                 productoId, precioId, DatosPrecio(tiendaID, presentacion, cantidad, valor),
@@ -201,8 +225,12 @@ class ProductoViewModel(
         return true
     }
 
-    fun eliminarPrecio(precioId: String) = escribir {
-        productoRepository.eliminarPrecio(productoId, precioId, uiState.value.precios)
+    fun eliminarPrecio(precioId: String) {
+        if (esNuevo) {
+            preciosNuevos.value = preciosNuevos.value.filter { it.id != precioId }
+            return
+        }
+        escribir { productoRepository.eliminarPrecio(productoId, precioId, uiState.value.precios) }
     }
 
     fun cambiarActivo(activo: Boolean) = escribir { productoRepository.cambiarActivo(productoId, activo) }
