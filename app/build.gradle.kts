@@ -63,6 +63,7 @@ dependencies {
     implementation(libs.cloudinary.android.core)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.androidx.work.runtime.ktx)
 
     implementation("androidx.navigation:navigation-compose:2.9.0")
     implementation(libs.androidx.activity.compose)

@@ -1,5 +1,6 @@
 package com.josliblue.puestito.di
 
+import com.josliblue.puestito.data.fotos.FotosPendientes
 import com.josliblue.puestito.data.Preferencias
 import android.content.Context
 import androidx.credentials.CredentialManager
@@ -75,6 +76,9 @@ class AppContainer(context: Context) {
     val fotoProcesador = FotoProcesador(context.applicationContext)
 
     val cloudinaryUploader = CloudinaryUploader()
+
+    /** Fotos elegidas que aún no están en Cloudinary (vista previa local y subida con WorkManager). */
+    val fotosPendientes = FotosPendientes(context.applicationContext, fotoProcesador)
 
     /** Ajustes locales (por ejemplo, ver productos inactivos), editables desde Perfil. */
     val preferencias = Preferencias(context.applicationContext)

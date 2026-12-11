@@ -15,8 +15,8 @@ import kotlin.math.max
  */
 class FotoProcesador(private val context: Context) {
 
-    /** @return un archivo JPEG temporal en la caché, listo para subir. */
-    suspend fun prepararParaSubir(uri: Uri, ladoMaximo: Int = 1280, calidad: Int = 80): File =
+    /** @return un archivo JPEG (en [destino], o temporal en la caché), listo para subir. */
+    suspend fun prepararParaSubir(uri: Uri, ladoMaximo: Int = 1280, calidad: Int = 80, destino: File? = null): File =
         withContext(Dispatchers.IO) {
             val fuente = ImageDecoder.createSource(context.contentResolver, uri)
             // ImageDecoder ya corrige la rotación de la foto (EXIF).
@@ -30,7 +30,7 @@ class FotoProcesador(private val context: Context) {
                 }
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
-            val archivo = File(carpetaTemporal(context), "subir_${System.currentTimeMillis()}.jpg")
+            val archivo = destino ?: File(carpetaTemporal(context), "subir_${System.currentTimeMillis()}.jpg")
             archivo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, calidad, it) }
             bitmap.recycle()
             archivo

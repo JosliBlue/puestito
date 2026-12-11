@@ -1,6 +1,7 @@
 package com.josliblue.puestito.ui.producto
 
-import com.josliblue.puestito.data.repository.MotivoFoto
+import com.josliblue.puestito.data.fotos.TipoItemFoto
+import com.josliblue.puestito.data.fotos.FotosPendientes
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
@@ -11,9 +12,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.android.gms.tasks.Task
-import com.josliblue.puestito.data.fotos.CloudinaryConfig
-import com.josliblue.puestito.data.fotos.CloudinaryUploader
-import com.josliblue.puestito.data.fotos.FotoProcesador
 import com.josliblue.puestito.data.model.Categoria
 import com.josliblue.puestito.data.model.Precio
 import com.josliblue.puestito.data.model.Presentacion
@@ -25,7 +23,6 @@ import com.josliblue.puestito.data.repository.DatosProducto
 import com.josliblue.puestito.data.repository.ProductoRepository
 import com.josliblue.puestito.data.repository.TiendaRepository
 import com.josliblue.puestito.di.appContainer
-import com.josliblue.puestito.util.CarpetaFoto
 import com.josliblue.puestito.util.Dinero
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,8 +45,12 @@ data class FormProducto(
     val stockeable: Boolean = true,
     /** Solo al crear. Después el stock se cambia con "Ajustar stock". */
     val stockInicial: String = "",
-    /** URL de la foto en Cloudinary ("" = sin foto). */
+    /** URL de la foto guardada en Cloudinary ("" = sin foto). */
     val fotoUrl: String = "",
+    /** Foto elegida que todavía no se guarda (archivo local; se sube después de guardar). */
+    val fotoLocal: String = "",
+    /** true si el usuario quitó la foto (también cancela una subida pendiente). */
+    val fotoQuitada: Boolean = false,
 )
 
 data class ProductoUiState(
@@ -64,7 +65,7 @@ data class ProductoUiState(
     val mensaje: String? = null,
     /** true cuando ya se guardó y la pantalla debe cerrarse. */
     val listo: Boolean = false,
-    /** true mientras la foto se comprime y se sube. */
+    /** true mientras la foto elegida se comprime (no se sube aquí). */
     val subiendoFoto: Boolean = false,
 )
 
@@ -75,8 +76,7 @@ class ProductoViewModel(
     private val productoRepository: ProductoRepository,
     categoriaRepository: CategoriaRepository,
     tiendaRepository: TiendaRepository,
-    private val fotoProcesador: FotoProcesador,
-    private val cloudinary: CloudinaryUploader,
+    private val fotosPendientes: FotosPendientes,
     /** uid del usuario, para etiquetar sus fotos en Cloudinary. */
     private val uid: String,
 ) : ViewModel() {
@@ -149,7 +149,8 @@ class ProductoViewModel(
             precioVentaUnitario = precioVenta,
             comprable = f.comprable,
             stockeable = f.stockeable,
-            fotoUrl = f.fotoUrl,
+            // La foto nueva NO va aquí: se sube después y el Worker pone la fotoUrl.
+            fotoUrl = if (esNuevo) "" else f.fotoUrl,
         )
 
         if (esNuevo) {
@@ -159,11 +160,22 @@ class ProductoViewModel(
             val precios = preciosNuevos.value.map {
                 DatosPrecio(it.tiendaID, it.presentacion, it.cantidadEnPack, it.valorCompra)
             }
-            escribir { productoRepository.crearConPrecios(datos, stock, precios, fotosDescartadas.toList()).second }
+            var nuevoId = ""
+            escribir { productoRepository.crearConPrecios(datos, stock, precios).also { nuevoId = it.first }.second }
+            subirFotoDespues(nuevoId, f)
         } else {
-            escribir { productoRepository.actualizar(productoId, datos) }
+            val anterior = uiState.value.producto?.fotoUrl.orEmpty()
+            escribir { productoRepository.actualizar(productoId, datos, fotoAnterior = anterior) }
+            if (f.fotoQuitada && f.fotoLocal.isBlank()) fotosPendientes.cancelar(TipoItemFoto.PRODUCTO, productoId)
+            subirFotoDespues(productoId, f)
         }
         extra.value = extra.value.copy(listo = true)
+    }
+
+    /** Primero se guardó el documento; ahora se encola la subida de la foto elegida (si hay). */
+    private fun subirFotoDespues(id: String, f: FormProducto) {
+        if (id.isBlank() || f.fotoLocal.isBlank()) return
+        fotosPendientes.encolar(TipoItemFoto.PRODUCTO, id, uid, f.fotoLocal)
     }
 
     /** @return true si se guardó (para cerrar el diálogo). */
@@ -237,49 +249,38 @@ class ProductoViewModel(
     fun cambiarActivo(activo: Boolean) = escribir { productoRepository.cambiarActivo(productoId, activo) }
 
     /**
-     * Comprime la foto (de la galería o de la cámara), la sube a Cloudinary y pone la URL en el formulario.
-     * Si el producto ya existe, guarda la foto de una vez, sin esperar al botón Guardar.
+     * Foto elegida (galería o cámara): se comprime y queda como borrador local, solo para la vista
+     * previa. NO se sube nada hasta que se guarda el producto (ver [guardar]).
      */
-    /** Producto nuevo: fotos subidas y luego cambiadas o quitadas antes de guardar (para historialFotos). */
-    private val fotosDescartadas = mutableListOf<Pair<String, MotivoFoto>>()
-
-    /** La foto que tiene ahora el producto (la guardada, o la del formulario si aún no se guarda). */
-    private fun fotoActual(): String = uiState.value.producto?.fotoUrl ?: form.value.fotoUrl
-
-    private fun nombreActual(): String = uiState.value.producto?.nombre ?: form.value.nombre
-
-    fun subirFoto(uri: Uri) {
+    fun elegirFoto(uri: Uri) {
         if (extra.value.subiendoFoto) return
-        if (!CloudinaryConfig.configurado) {
-            avisar("Falta configurar Cloudinary (CloudinaryConfig.kt).")
-            return
-        }
         extra.value = extra.value.copy(subiendoFoto = true)
         viewModelScope.launch {
             try {
-                val archivo = fotoProcesador.prepararParaSubir(uri)
-                val url = cloudinary.subir(archivo, uid, CarpetaFoto.PRODUCTOS)
-                val anterior = fotoActual()
-                form.value = form.value.copy(fotoUrl = url)
-                if (!esNuevo) escribir { productoRepository.actualizarFoto(productoId, url, anterior, nombreActual()) }
-                else if (anterior.isNotBlank()) fotosDescartadas += anterior to MotivoFoto.REEMPLAZADA
+                val borrador = fotosPendientes.crearBorrador(uri)
+                form.value.fotoLocal.takeIf { it.isNotBlank() }?.let(fotosPendientes::descartar)
+                form.value = form.value.copy(fotoLocal = borrador.absolutePath)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Error subiendo la foto", e)
-                avisar("No se pudo subir la foto. Revisa tu internet e inténtalo otra vez.")
+                Log.e(TAG, "Error preparando la foto", e)
+                avisar("No se pudo usar esa foto. Prueba con otra.")
             } finally {
                 extra.value = extra.value.copy(subiendoFoto = false)
             }
         }
     }
 
-    /** Quita la foto del producto. La imagen queda en Cloudinary (borrarla necesita el API Secret). */
+    /** Quita la foto: descarta la elegida y, al guardar, deja el producto sin foto. */
     fun quitarFoto() {
-        val anterior = fotoActual()
-        form.value = form.value.copy(fotoUrl = "")
-        if (!esNuevo) escribir { productoRepository.actualizarFoto(productoId, "", anterior, nombreActual()) }
-        else if (anterior.isNotBlank()) fotosDescartadas += anterior to MotivoFoto.ELIMINADA
+        form.value.fotoLocal.takeIf { it.isNotBlank() }?.let(fotosPendientes::descartar)
+        form.value = form.value.copy(fotoUrl = "", fotoLocal = "", fotoQuitada = true)
+    }
+
+    /** Si se sale sin guardar, el borrador se borra (no queda nada en Cloudinary). */
+    override fun onCleared() {
+        if (!extra.value.listo) form.value.fotoLocal.takeIf { it.isNotBlank() }?.let(fotosPendientes::descartar)
+        super.onCleared()
     }
 
     /**
@@ -290,6 +291,8 @@ class ProductoViewModel(
         if (esNuevo) return
         val precios = uiState.value.precios
         extra.value = extra.value.copy(listo = true)
+        // Si la foto aún no subió, ya no se sube (no queda huérfana en Cloudinary).
+        fotosPendientes.cancelar(TipoItemFoto.PRODUCTO, productoId)
         try {
             val p = uiState.value.producto
             productoRepository.eliminar(productoId, precios, p?.fotoUrl ?: form.value.fotoUrl, p?.nombre ?: form.value.nombre).addOnFailureListener { e ->
@@ -336,8 +339,7 @@ class ProductoViewModel(
                     c.productoRepository,
                     c.categoriaRepository,
                     c.tiendaRepository,
-                    c.fotoProcesador,
-                    c.cloudinaryUploader,
+                    c.fotosPendientes,
                     uid = c.auth.currentUser?.uid.orEmpty(),
                 )
             }

@@ -2,6 +2,9 @@
 
 package com.josliblue.puestito.ui.producto
 
+import com.josliblue.puestito.ui.common.MarcaSubiendo
+import com.josliblue.puestito.ui.common.fotoPendiente
+import com.josliblue.puestito.data.fotos.TipoItemFoto
 import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
@@ -129,10 +132,19 @@ fun ProductoScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Vista previa: la foto elegida (local), la que espera subir, o la de Cloudinary.
+            val pendiente = fotoPendiente(TipoItemFoto.PRODUCTO, uiState.producto?.id)
+            val porSubir = f.fotoLocal.isBlank() && !f.fotoQuitada && pendiente != null
             SeccionFoto(
-                fotoUrl = f.fotoUrl,
+                foto = when {
+                    f.fotoLocal.isNotBlank() -> File(f.fotoLocal)
+                    porSubir -> pendiente
+                    f.fotoUrl.isNotBlank() -> f.fotoUrl
+                    else -> null
+                },
+                porSubir = porSubir || f.fotoLocal.isNotBlank(),
                 subiendo = uiState.subiendoFoto,
-                onFotoElegida = viewModel::subirFoto,
+                onFotoElegida = viewModel::elegirFoto,
                 onQuitar = viewModel::quitarFoto,
             )
 
@@ -324,7 +336,10 @@ private fun textoPrecio(precio: Precio): String {
 /** Foto del producto: vista previa y botones para elegir de la galería o tomarla con la cámara. */
 @Composable
 private fun SeccionFoto(
-    fotoUrl: String,
+    /** Lo que se muestra: archivo local (File) o URL de Cloudinary; null = sin foto. */
+    foto: Any?,
+    /** true si la foto todavía no está en Cloudinary (se sube al guardar). */
+    porSubir: Boolean,
     subiendo: Boolean,
     onFotoElegida: (Uri) -> Unit,
     onQuitar: () -> Unit,
@@ -355,9 +370,9 @@ private fun SeccionFoto(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            if (fotoUrl.isNotBlank()) {
+            if (foto != null) {
                 AsyncImage(
-                    model = fotoUrl,
+                    model = foto,
                     contentDescription = "Foto del producto",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -370,6 +385,7 @@ private fun SeccionFoto(
                     modifier = Modifier.size(48.dp)
                 )
             }
+            if (porSubir && !subiendo) MarcaSubiendo(Modifier.align(Alignment.BottomEnd).padding(8.dp))
             if (subiendo) {
                 Box(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)),
@@ -402,7 +418,7 @@ private fun SeccionFoto(
                 Text("Cámara")
             }
         }
-        if (fotoUrl.isNotBlank() && !subiendo) {
+        if (foto != null && !subiendo) {
             TextButton(onClick = onQuitar, modifier = Modifier.expresivo()) { Text("Quitar foto") }
         }
     }

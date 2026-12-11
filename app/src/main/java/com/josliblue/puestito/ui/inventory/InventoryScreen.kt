@@ -2,6 +2,9 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.ui.common.MarcaSubiendo
+import com.josliblue.puestito.ui.common.fotoPendiente
+import com.josliblue.puestito.data.fotos.TipoItemFoto
 import com.josliblue.puestito.ui.common.expandirDesde
 import com.josliblue.puestito.ui.common.OpcionGestion
 import com.josliblue.puestito.ui.common.SeccionGestion
@@ -600,7 +603,17 @@ private fun TarjetaProducto(
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                if (producto.fotoUrl.isNotBlank()) {
+                // Si la foto nueva aún no sube, se ve la copia local con una nubecita.
+                val pendiente = fotoPendiente(TipoItemFoto.PRODUCTO, producto.id)
+                if (pendiente != null) {
+                    AsyncImage(
+                        model = pendiente,
+                        contentDescription = producto.nombre,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    MarcaSubiendo(Modifier.align(Alignment.BottomEnd).padding(8.dp))
+                } else if (producto.fotoUrl.isNotBlank()) {
                     AsyncImage(
                         model = miniaturaCloudinary(producto.fotoUrl),
                         contentDescription = producto.nombre,

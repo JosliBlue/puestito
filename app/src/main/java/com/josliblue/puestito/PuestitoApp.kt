@@ -15,6 +15,6 @@ class PuestitoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        container.cloudinaryUploader.iniciar(this)
+        container.fotosPendientes.iniciar()
     }
 }
