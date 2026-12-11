@@ -2,6 +2,13 @@
 
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.data.flujoAlCambiar
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.josliblue.puestito.data.sobranteAlCambiarCompras
+import com.josliblue.puestito.data.fondoSiguienteSemana
+import com.josliblue.puestito.data.flujoCajaNeto
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Scaffold
 import com.josliblue.puestito.ui.common.BarraPrincipal
@@ -53,7 +60,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.Timestamp
 import com.josliblue.puestito.data.CierreTemporada
-import com.josliblue.puestito.data.calcularResumen
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.Temporada
 import com.josliblue.puestito.data.variacionPorcentual
@@ -78,6 +84,7 @@ fun PettyCashScreen(
     val snackbar = remember { SnackbarHostState() }
     var dialogoCerrar by rememberSaveable { mutableStateOf(false) }
     var dialogoTerminar by rememberSaveable { mutableStateOf(false) }
+    var dialogoAbrir by rememberSaveable { mutableStateOf(false) }
     val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
@@ -116,22 +123,11 @@ fun PettyCashScreen(
                     val temporada = uiState.temporada
                     val semana = uiState.semanaAbierta
                     if (temporada == null) {
-                        item {
-                            TarjetaAbrir(
-                                clave = "temporada",
-                                titulo = "Abrir temporada",
-                                explicacion = "Una temporada agrupa tus semanas de trabajo. Al abrirla se abre también la semana 1.",
-                                fondoSugerido = null,
-                                inventarioSugerido = uiState.inicio.inventarioInicial,
-                                notaInventario = "Calculado con tu stock × costo por unidad. Puedes cambiarlo.",
-                                boton = "Abrir temporada",
-                                onAbrir = viewModel::abrirTemporada,
-                            )
-                        }
+                        item { SinPeriodo(onIniciar = { dialogoAbrir = true }) }
                         return@LazyColumn
                     }
 
-                    item { TarjetaTemporada(temporada) }
+                    item { TarjetaPeriodo(temporada, uiState) }
 
                     if (uiState.puntos.isNotEmpty()) {
                         item {
@@ -144,19 +140,6 @@ fun PettyCashScreen(
 
                     if (semana != null) {
                         item { TarjetaSemanaAbierta(semana, uiState) }
-                    } else {
-                        item {
-                            TarjetaAbrir(
-                                clave = "semana${uiState.inicio.numero}",
-                                titulo = "Abrir semana ${uiState.inicio.numero}",
-                                explicacion = "El fondo es lo que quedó en caja la semana anterior (contado − ahorros).",
-                                fondoSugerido = uiState.inicio.fondoInicial,
-                                inventarioSugerido = uiState.inicio.inventarioInicial,
-                                notaInventario = "Es el inventario final de la semana anterior. Puedes cambiarlo.",
-                                boton = "Abrir semana",
-                                onAbrir = viewModel::abrirSemana,
-                            )
-                        }
                     }
 
                     item {
@@ -165,9 +148,13 @@ fun PettyCashScreen(
                                 Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
                                     Text("Cerrar semana ${semana.numero}")
                                 }
+                            } else {
+                                Button(onClick = { dialogoAbrir = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
+                                    Text("Abrir semana ${uiState.inicio.numero}")
+                                }
                             }
                             OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
-                                Text("Terminar temporada")
+                                Text("Cerrar periodo")
                             }
                         }
                     }
@@ -189,40 +176,102 @@ fun PettyCashScreen(
     }
 
     val semana = uiState.semanaAbierta
+    val temporada = uiState.temporada
+    if (dialogoAbrir) {
+        if (temporada == null) {
+            DialogoAbrir(
+                clave = "periodo",
+                titulo = "Iniciar periodo",
+                explicacion = "Al iniciar el periodo se abre también la semana 1.",
+                fondoSugerido = null,
+                inventarioSugerido = uiState.inicio.inventarioInicial,
+                notaInventario = "Calculado con tu stock × costo por unidad. Puedes cambiarlo.",
+                boton = "Iniciar",
+                onCerrar = { dialogoAbrir = false },
+                onConfirmar = { f, i -> if (viewModel.abrirTemporada(f, i)) dialogoAbrir = false },
+            )
+        } else if (semana == null) {
+            DialogoAbrir(
+                clave = "semana${uiState.inicio.numero}",
+                titulo = "Abrir semana ${uiState.inicio.numero}",
+                explicacion = "Sugerido con el cierre de la semana anterior. Puedes cambiarlo.",
+                fondoSugerido = uiState.inicio.fondoInicial,
+                inventarioSugerido = uiState.inicio.inventarioInicial,
+                notaInventario = "Es el inventario final de la semana anterior.",
+                boton = "Abrir semana",
+                onCerrar = { dialogoAbrir = false },
+                onConfirmar = { f, i -> if (viewModel.abrirSemana(f, i)) dialogoAbrir = false },
+            )
+        } else {
+            dialogoAbrir = false
+        }
+    }
     if (dialogoCerrar && semana != null) {
         DialogoCerrarSemana(
             semana = semana,
             uiState = uiState,
             onCerrar = { dialogoCerrar = false },
-            onConfirmar = { contado, ahorros, inventario ->
-                viewModel.cerrarSemana(contado, ahorros, inventario)
-                dialogoCerrar = false
+            onConfirmar = { compras, sobrante, ventas, flujo, ahorros, inventario ->
+                if (viewModel.cerrarSemana(compras, sobrante, ventas, flujo, ahorros, inventario)) dialogoCerrar = false
             }
         )
     }
-    val temporada = uiState.temporada
     if (dialogoTerminar && temporada != null) {
-        DialogoTerminarTemporada(
-            temporada = temporada,
+        DialogoCerrarPeriodo(
             semanaAbierta = semana,
             cierre = uiState.cierre,
             onCerrar = { dialogoTerminar = false },
-            onConfirmar = {
-                viewModel.terminarTemporada()
-                dialogoTerminar = false
+            onConfirmar = { fondo, inventario ->
+                if (viewModel.cerrarPeriodo(fondo, inventario)) dialogoTerminar = false
             }
         )
     }
 }
 
+/** Sin periodo abierto: solo el botón "Iniciar periodo". */
 @Composable
-private fun TarjetaTemporada(temporada: Temporada) {
-    Card(Modifier.fillMaxWidth()) {
+private fun SinPeriodo(onIniciar: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("No hay ningún periodo abierto", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Un periodo agrupa tus semanas de trabajo. Al iniciarlo se abre también la semana 1.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(
+            onClick = onIniciar,
+            shapes = ButtonDefaults.shapes(),
+            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+            modifier = Modifier.expresivo().then(Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight))
+        ) { Text("Iniciar periodo", style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight)) }
+    }
+}
+
+/** Los dos valores del periodo: fondo inicial y flujo de caja neto (acumulado, con la semana en curso). */
+@Composable
+private fun TarjetaPeriodo(temporada: Temporada, uiState: PettyCashUiState) {
+    val flujo = uiState.puntos.lastOrNull()?.flujo ?: 0.0
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Temporada abierta", style = MaterialTheme.typography.labelLarge)
-            Text("Desde el ${temporada.fechaInicio.corta()}", style = MaterialTheme.typography.titleMedium)
-            Fila("Fondo inicial", temporada.fondoInicial)
-            Fila("Inventario inicial", temporada.inventarioInicial)
+            Text("Periodo desde el ${temporada.fechaInicio.corta()}", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Fondo inicial", style = MaterialTheme.typography.bodyMedium)
+                    Text(temporada.fondoInicial.comoMoneda(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    Text("Flujo de caja neto", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        flujo.comoMoneda(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (flujo < 0) MaterialTheme.colorScheme.error else Color.Unspecified
+                    )
+                }
+            }
         }
     }
 }
@@ -292,61 +341,54 @@ private fun TarjetaSemanaAbierta(semana: Seccion, uiState: PettyCashUiState) {
     }
 }
 
+/** Cerrar el periodo: fondo final e inventario final (sugeridos y editables). */
 @Composable
-private fun DialogoTerminarTemporada(
-    temporada: Temporada,
+private fun DialogoCerrarPeriodo(
     semanaAbierta: Seccion?,
     cierre: CierreTemporada?,
     onCerrar: () -> Unit,
-    onConfirmar: () -> Unit,
+    onConfirmar: (String, String) -> Unit,
 ) {
     if (semanaAbierta != null || cierre == null) {
-        // No se puede terminar todavía: vibración de "rechazo".
+        // No se puede cerrar todavía: vibración de "rechazo".
         val hapticos = rememberHapticos()
         LaunchedEffect(Unit) { hapticos.rechazar() }
         AlertDialog(
             onDismissRequest = onCerrar,
-            title = { Text("Terminar temporada") },
+            title = { Text("Cerrar periodo") },
             text = {
                 Text(
-                    if (semanaAbierta != null) "Primero cierra la semana ${semanaAbierta.numero}: el cierre de la temporada usa lo contado en la última semana."
-                    else "Cierra al menos una semana antes de terminar la temporada."
+                    if (semanaAbierta != null) "Primero cierra la semana ${semanaAbierta.numero}."
+                    else "Cierra al menos una semana antes de cerrar el periodo."
                 )
             },
             confirmButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Entendido") } },
         )
         return
     }
-    val crecimiento = cierre.crecimiento(temporada)
-    val diferencia = Dinero.restar(crecimiento, cierre.ganancia)
+    var fondo by rememberSaveable { mutableStateOf(cierre.fondoFinal.aTexto()) }
+    var inventario by rememberSaveable { mutableStateOf(cierre.inventarioFinal.aTexto()) }
     AlertDialog(
         onDismissRequest = onCerrar,
-        title = { Text("Terminar temporada") },
+        title = { Text("Cerrar periodo") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Se guardará este cierre y la temporada quedará en tu historial.", style = MaterialTheme.typography.bodyMedium)
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Fila("Fondo final (contado − ahorros)", cierre.fondoFinal)
-                Fila("Ahorros de la temporada", cierre.ahorros)
-                Fila("Inventario final", cierre.inventarioFinal)
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Se guardará el cierre y el periodo quedará en tu historial.", style = MaterialTheme.typography.bodyMedium)
+                CampoMonto("Fondo final", fondo, nota = "Sugerido: con lo que empezaría la próxima semana.") { fondo = it }
+                CampoMonto("Inventario final", inventario, nota = "Sugerido: el inventario final de la última semana.") { inventario = it }
+                HorizontalDivider()
+                Fila("Ahorros del periodo", cierre.ahorros)
                 Fila("Ganancia total", cierre.ganancia, if (cierre.ganancia < 0) MaterialTheme.colorScheme.error else Color.Unspecified, negrita = true)
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Fila("Crecimiento real", crecimiento)
-                Text(
-                    if (diferencia == 0.0) "Cuadra con la ganancia: fondo + ahorros + inventario final − (fondo + inventario inicial)."
-                    else "Difiere de la ganancia en ${kotlin.math.abs(diferencia).comoMoneda()}: es lo que sobró o faltó al contar la caja en las semanas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         },
-        confirmButton = { TextButton(onClick = onConfirmar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Terminar temporada") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(fondo, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar periodo") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
 
+/** Iniciar periodo o abrir semana: fondo inicial e inventario inicial. */
 @Composable
-private fun TarjetaAbrir(
+private fun DialogoAbrir(
     clave: String,
     titulo: String,
     explicacion: String,
@@ -354,23 +396,24 @@ private fun TarjetaAbrir(
     inventarioSugerido: Double,
     notaInventario: String,
     boton: String,
-    onAbrir: (String, String) -> Unit,
+    onCerrar: () -> Unit,
+    onConfirmar: (String, String) -> Unit,
 ) {
     var fondo by rememberSaveable(clave) { mutableStateOf(fondoSugerido?.aTexto().orEmpty()) }
     var inventario by rememberSaveable(clave) { mutableStateOf(inventarioSugerido.aTexto()) }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleLarge)
-            Text(explicacion, style = MaterialTheme.typography.bodyMedium)
-            CampoMonto("Fondo inicial (efectivo en caja)", fondo) { fondo = it }
-            CampoMonto("Inventario inicial", inventario, nota = notaInventario) { inventario = it }
-            Button(
-                onClick = { onAbrir(fondo, inventario) },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
-            ) { Text(boton) }
-        }
-    }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(titulo) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(explicacion, style = MaterialTheme.typography.bodyMedium)
+                CampoMonto("Fondo inicial (efectivo en caja)", fondo) { fondo = it }
+                CampoMonto("Inventario inicial", inventario, nota = notaInventario) { inventario = it }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirmar(fondo, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text(boton) } },
+        dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
+    )
 }
 
 @Composable
@@ -388,51 +431,60 @@ private fun FilaSemanaCerrada(semana: Seccion) {
     }
 }
 
+/**
+ * Cerrar semana: compras, sobrante, ventas e inventario final vienen sugeridos y se pueden editar;
+ * el flujo de caja neto se calcula (no editable); ahorros vacío.
+ */
 @Composable
 private fun DialogoCerrarSemana(
     semana: Seccion,
     uiState: PettyCashUiState,
     onCerrar: () -> Unit,
-    onConfirmar: (String, String, String) -> Unit,
+    onConfirmar: (String, String, String, String, String, String) -> Unit,
 ) {
-    var contado by rememberSaveable { mutableStateOf(uiState.efectivoEsperado.aTexto()) }
-    var ahorros by rememberSaveable { mutableStateOf("0") }
+    val mov = uiState.movimientos
+    var compras by rememberSaveable { mutableStateOf(mov.compras.aTexto()) }
+    var sobrante by rememberSaveable { mutableStateOf(Dinero.restar(semana.fondoInicial, mov.compras).aTexto()) }
+    var sobranteEditado by rememberSaveable { mutableStateOf(false) }
+    var ventas by rememberSaveable { mutableStateOf(mov.ventas.aTexto()) }
+    var flujo by rememberSaveable { mutableStateOf(flujoCajaNeto(uiState.flujoAnterior, mov.ventas, mov.compras).aTexto()) }
+    var flujoEditado by rememberSaveable { mutableStateOf(false) }
+    var ahorros by rememberSaveable { mutableStateOf("") }
     var inventario by rememberSaveable { mutableStateOf(uiState.valorInventarioActual.aTexto()) }
 
-    val c = Dinero.parsear(contado)
-    val a = Dinero.parsear(ahorros)
+    val s = Dinero.parsear(sobrante)
+    val v = Dinero.parsear(ventas)
+    val a = if (ahorros.isBlank()) 0.0 else Dinero.parsear(ahorros)
     val i = Dinero.parsear(inventario)
-    val vistaPrevia = if (c != null && a != null && i != null) {
-        calcularResumen(semana, uiState.movimientos, c, a, i, uiState.flujoAnterior)
-    } else null
 
     AlertDialog(
         onDismissRequest = onCerrar,
         title = { Text("Cerrar semana ${semana.numero}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Fila("Efectivo esperado", uiState.efectivoEsperado)
-                CampoMonto("Efectivo contado", contado) { contado = it }
-                CampoMonto("Ahorros (lo que retiras)", ahorros) { ahorros = it }
-                CampoMonto("Inventario final", inventario, nota = "Calculado con tu stock × costo por unidad.") { inventario = it }
-                if (vistaPrevia != null) {
-                    val diferencia = Dinero.restar(vistaPrevia.efectivoContado, vistaPrevia.efectivoFinal)
-                    HorizontalDivider()
-                    Fila(
-                        when {
-                            diferencia > 0 -> "Sobra"
-                            diferencia < 0 -> "Falta"
-                            else -> "La caja cuadra"
-                        },
-                        kotlin.math.abs(diferencia),
-                        if (diferencia < 0) MaterialTheme.colorScheme.error else Color.Unspecified
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoMonto("Compras", compras) {
+                    compras = it
+                    sobrante = sobranteAlCambiarCompras(semana.fondoInicial, it, sobrante, sobranteEditado)
+                    flujo = flujoAlCambiar(uiState.flujoAnterior, it, ventas, flujo, flujoEditado)
+                }
+                CampoMonto("Efectivo sobrante", sobrante, nota = "Fondo inicial − compras.") { sobrante = it; sobranteEditado = true }
+                CampoMonto("Ventas", ventas, nota = "En efectivo, más los abonos cobrados.") {
+                    ventas = it
+                    flujo = flujoAlCambiar(uiState.flujoAnterior, compras, it, flujo, flujoEditado)
+                }
+                CampoMonto("Flujo de caja neto", flujo, nota = "Flujo anterior + ventas − compras.") { flujo = it; flujoEditado = true }
+                CampoMonto("Ahorros", ahorros) { ahorros = it }
+                CampoMonto("Valor de inventario final", inventario, nota = "Calculado con tu stock × costo por unidad.") { inventario = it }
+                if (s != null && v != null && a != null && i != null) {
+                    Text(
+                        "La próxima semana empezarías con ${fondoSiguienteSemana(s, v, a).comoMoneda()} de fondo inicial y ${i.comoMoneda()} de inventario inicial.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
                     )
-                    Fila("Ganancia de la semana", vistaPrevia.ganancia, negrita = true)
-                    Fila("Fondo de la próxima semana", Dinero.restar(vistaPrevia.efectivoContado, vistaPrevia.ahorros))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar semana") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(compras, sobrante, ventas, flujo, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar semana") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }

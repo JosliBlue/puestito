@@ -1,5 +1,6 @@
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.data.fondoSiguienteSemana
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -11,7 +12,8 @@ import com.josliblue.puestito.data.CierreTemporada
 import com.josliblue.puestito.data.InicioSemana
 import com.josliblue.puestito.data.MovimientosSemana
 import com.josliblue.puestito.data.PuntoSemana
-import com.josliblue.puestito.data.calcularResumen
+import com.josliblue.puestito.data.ValoresCierreSemana
+import com.josliblue.puestito.data.resumenDesdeModal
 import com.josliblue.puestito.data.cierreTemporada
 import com.josliblue.puestito.data.efectivoEsperado
 import com.josliblue.puestito.data.flujoAnterior
@@ -107,47 +109,67 @@ class PettyCashViewModel(
             PettyCashUiState(),
         )
 
-    /** Abre la temporada y su semana 1. */
-    fun abrirTemporada(fondoTexto: String, inventarioTexto: String) {
+    /** Abre la temporada (periodo) y su semana 1. @return true si se guardó (para cerrar el modal). */
+    fun abrirTemporada(fondoTexto: String, inventarioTexto: String): Boolean {
         val estado = uiState.value
-        if (estado.temporada != null) return avisar("Ya hay una temporada abierta.")
-        val fondo = leerMonto(fondoTexto, "fondo inicial") ?: return
-        val inventario = leerMonto(inventarioTexto, "inventario inicial") ?: return
-        escribir("No se pudo abrir la temporada.") { temporadaRepository.abrirTemporada(fondo, inventario) }
+        if (estado.temporada != null) return falso("Ya hay un periodo abierto.")
+        val fondo = leerMonto(fondoTexto, "fondo inicial") ?: return false
+        val inventario = leerMonto(inventarioTexto, "inventario inicial") ?: return false
+        return escribir("No se pudo iniciar el periodo.") { temporadaRepository.abrirTemporada(fondo, inventario) }
     }
 
-    /** Abre la semana siguiente de la temporada abierta. */
-    fun abrirSemana(fondoTexto: String, inventarioTexto: String) {
+    /** Abre la semana siguiente del periodo abierto. @return true si se guardó. */
+    fun abrirSemana(fondoTexto: String, inventarioTexto: String): Boolean {
         val estado = uiState.value
-        val temporada = estado.temporada ?: return avisar("Primero abre una temporada.")
-        if (estado.semanaAbierta != null) return avisar("Ya hay una semana abierta. Ciérrala primero.")
-        val fondo = leerMonto(fondoTexto, "fondo inicial") ?: return
-        val inventario = leerMonto(inventarioTexto, "inventario inicial") ?: return
-        escribir("No se pudo abrir la semana.") {
+        val temporada = estado.temporada ?: return falso("Primero inicia un periodo.")
+        if (estado.semanaAbierta != null) return falso("Ya hay una semana abierta. Ciérrala primero.")
+        val fondo = leerMonto(fondoTexto, "fondo inicial") ?: return false
+        val inventario = leerMonto(inventarioTexto, "inventario inicial") ?: return false
+        return escribir("No se pudo abrir la semana.") {
             temporadaRepository.abrirSeccion(temporada.id, estado.inicio.numero, fondo, inventario)
         }
     }
 
-    /** Cierra la semana abierta con lo contado, los ahorros y el inventario final. */
-    fun cerrarSemana(contadoTexto: String, ahorrosTexto: String, inventarioTexto: String) {
+    /**
+     * Cierra la semana abierta con los valores del modal (compras, sobrante, ventas, ahorros e
+     * inventario final, todos editables). @return true si se guardó.
+     */
+    fun cerrarSemana(
+        comprasTexto: String,
+        sobranteTexto: String,
+        ventasTexto: String,
+        flujoTexto: String,
+        ahorrosTexto: String,
+        inventarioTexto: String,
+    ): Boolean {
         val estado = uiState.value
-        val semana = estado.semanaAbierta ?: return
-        val contado = leerMonto(contadoTexto, "efectivo contado") ?: return
-        val ahorros = leerMonto(ahorrosTexto, "ahorros") ?: return
-        val inventario = leerMonto(inventarioTexto, "inventario final") ?: return
-        if (ahorros > contado) return avisar("Los ahorros no pueden ser más que el efectivo contado.")
-        val resumen = calcularResumen(semana, estado.movimientos, contado, ahorros, inventario, estado.flujoAnterior)
-        escribir("No se pudo cerrar la semana.") { temporadaRepository.cerrarSeccion(semana.id, resumen) }
+        val semana = estado.semanaAbierta ?: return false
+        val compras = leerMonto(comprasTexto, "compras") ?: return false
+        // El sobrante puede ser negativo si las compras superaron el fondo.
+        val sobrante = Dinero.parsear(sobranteTexto) ?: return falso("Revisa el efectivo sobrante.")
+        val ventas = leerMonto(ventasTexto, "ventas") ?: return false
+        val ahorros = if (ahorrosTexto.isBlank()) 0.0 else leerMonto(ahorrosTexto, "ahorros") ?: return false
+        val inventario = leerMonto(inventarioTexto, "inventario final") ?: return false
+        // El flujo puede ser negativo.
+        val flujo = Dinero.parsear(flujoTexto) ?: return falso("Revisa el flujo de caja neto.")
+        // Los ahorros no pueden dejar la caja en negativo (ahorros ≤ sobrante + ventas).
+        if (fondoSiguienteSemana(sobrante, ventas, ahorros) < 0) return falso("Los ahorros no pueden ser más que el sobrante más las ventas.")
+        val resumen = resumenDesdeModal(semana, ValoresCierreSemana(compras, sobrante, ventas, ahorros, inventario, flujo), estado.flujoAnterior)
+        return escribir("No se pudo cerrar la semana.") { temporadaRepository.cerrarSeccion(semana.id, resumen) }
     }
 
-    /** Cierra la temporada con el fondo final, el inventario final y la ganancia total. */
-    fun terminarTemporada() {
+    /** Cierra el periodo con el fondo final y el inventario final (editables). @return true si se guardó. */
+    fun cerrarPeriodo(fondoTexto: String, inventarioTexto: String): Boolean {
         val estado = uiState.value
-        val temporada = estado.temporada ?: return
+        val temporada = estado.temporada ?: return false
         val abierta = estado.semanaAbierta
-        if (abierta != null) return avisar("Cierra la semana ${abierta.numero} antes de terminar la temporada.")
-        val cierre = estado.cierre ?: return avisar("Cierra al menos una semana antes de terminar la temporada.")
-        escribir("No se pudo terminar la temporada.") { temporadaRepository.cerrarTemporada(temporada.id, cierre) }
+        if (abierta != null) return falso("Cierra la semana ${abierta.numero} antes de cerrar el periodo.")
+        val cierre = estado.cierre ?: return falso("Cierra al menos una semana antes de cerrar el periodo.")
+        val fondo = leerMonto(fondoTexto, "fondo final") ?: return false
+        val inventario = leerMonto(inventarioTexto, "inventario final") ?: return false
+        return escribir("No se pudo cerrar el periodo.") {
+            temporadaRepository.cerrarTemporada(temporada.id, cierre.copy(fondoFinal = fondo, inventarioFinal = inventario))
+        }
     }
 
     fun mensajeMostrado() {
@@ -164,16 +186,22 @@ class PettyCashViewModel(
     }
 
     /** Escritura "dispara y olvida": sin internet queda en cola y se sube sola después. */
-    private fun escribir(error: String, accion: () -> Task<Void>) {
+    private fun escribir(error: String, accion: () -> Task<Void>): Boolean =
         try {
             accion().addOnFailureListener { e ->
                 Log.e(TAG, error, e)
                 avisar(error)
             }
+            true
         } catch (e: IllegalStateException) {
             Log.e(TAG, error, e)
             avisar(error)
+            false
         }
+
+    private fun falso(texto: String): Boolean {
+        avisar(texto)
+        return false
     }
 
     private fun avisar(texto: String) {

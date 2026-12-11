@@ -98,3 +98,76 @@ fun inicioSiguienteSemana(
 /** flujoCajaNeto de la última semana cerrada, o 0 si no hay. */
 fun flujoAnterior(semanas: List<Seccion>): Double =
     semanas.filter { it.resumen != null }.maxByOrNull { it.numero }?.resumen?.flujoCajaNeto ?: 0.0
+
+// ---------- Cierre de semana con los valores del modal (editables) ----------
+
+/**
+ * Fondo con el que empezaría la próxima semana: el efectivo real que queda en caja,
+ * efectivo sobrante + ventas − ahorros (lo único que sale de caja y no vuelve son los ahorros).
+ * ÚNICO lugar de esta fórmula: si se decide otra, se cambia solo aquí.
+ */
+fun fondoSiguienteSemana(efectivoSobrante: Double, ventas: Double, ahorros: Double): Double =
+    Dinero.restar(Dinero.sumar(efectivoSobrante, ventas), ahorros)
+
+/** flujoCajaNeto anterior + ventas − compras. */
+fun flujoCajaNeto(flujoAnterior: Double, ventas: Double, compras: Double): Double =
+    Dinero.restar(Dinero.sumar(flujoAnterior, ventas), compras)
+
+/**
+ * Efectivo sobrante del modal de cierre cuando cambia Compras: mientras el usuario no lo haya
+ * editado a mano, se recalcula como fondo inicial − compras; si lo editó, se respeta.
+ * @return el texto que debe quedar en el campo.
+ */
+fun sobranteAlCambiarCompras(fondoInicial: Double, comprasTexto: String, sobranteActual: String, editadoAMano: Boolean): String {
+    if (editadoAMano) return sobranteActual
+    val compras = Dinero.parsear(comprasTexto) ?: return sobranteActual
+    return String.format(java.util.Locale.US, "%.2f", Dinero.restar(fondoInicial, compras))
+}
+
+/**
+ * Flujo de caja neto del modal de cierre cuando cambian compras o ventas: mientras el usuario no
+ * lo haya editado a mano, se recalcula como flujo anterior + ventas − compras; si lo editó, se respeta.
+ * @return el texto que debe quedar en el campo.
+ */
+fun flujoAlCambiar(flujoAnterior: Double, comprasTexto: String, ventasTexto: String, flujoActual: String, editadoAMano: Boolean): String {
+    if (editadoAMano) return flujoActual
+    val compras = Dinero.parsear(comprasTexto) ?: return flujoActual
+    val ventas = Dinero.parsear(ventasTexto) ?: return flujoActual
+    return String.format(java.util.Locale.US, "%.2f", flujoCajaNeto(flujoAnterior, ventas, compras))
+}
+
+/** Lo que el usuario dejó en el modal de cerrar semana. */
+data class ValoresCierreSemana(
+    val compras: Double,
+    val efectivoSobrante: Double,
+    val ventas: Double,
+    val ahorros: Double,
+    val inventarioFinal: Double,
+    /** Flujo de caja neto que quedó en el modal; null = calcularlo (flujo anterior + ventas − compras). */
+    val flujoCajaNeto: Double? = null,
+)
+
+/**
+ * Resumen de la semana con los valores DEL MODAL. Ya no se cuenta la caja:
+ * efectivoContado = efectivoFinal = sobrante + ventas, así [inicioSiguienteSemana] (contado − ahorros)
+ * y [com.josliblue.puestito.data.cierreTemporada] dan el mismo fondo que [fondoSiguienteSemana].
+ */
+fun resumenDesdeModal(seccion: Seccion, v: ValoresCierreSemana, flujoAnterior: Double): ResumenSeccion {
+    val efectivoFinal = Dinero.sumar(v.efectivoSobrante, v.ventas)
+    val flujo = v.flujoCajaNeto?.let { Dinero.redondear(it) } ?: flujoCajaNeto(flujoAnterior, v.ventas, v.compras)
+    return ResumenSeccion(
+        compras = Dinero.redondear(v.compras),
+        efectivoSobrante = Dinero.redondear(v.efectivoSobrante),
+        ventas = Dinero.redondear(v.ventas),
+        efectivoFinal = efectivoFinal,
+        efectivoContado = efectivoFinal,
+        ahorros = Dinero.redondear(v.ahorros),
+        inventarioFinal = Dinero.redondear(v.inventarioFinal),
+        // ventas − compras + inventarioFinal − inventarioInicial
+        ganancia = Dinero.restar(
+            Dinero.sumar(v.ventas, v.inventarioFinal),
+            Dinero.sumar(v.compras, seccion.inventarioInicial),
+        ),
+        flujoCajaNeto = flujo,
+    )
+}
