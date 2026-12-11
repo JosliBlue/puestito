@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -26,7 +26,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -52,12 +51,7 @@ fun ReporteTemporadaScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (temporadaId == null) "Reporte de la temporada" else "Temporada cerrada") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
+            BarraSecundaria(titulo = if (temporadaId == null) "Reporte de la temporada" else "Temporada cerrada", onVolver = onVolver)
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -176,12 +170,7 @@ fun TemporadasScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Temporadas anteriores") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
+            BarraSecundaria(titulo = "Temporadas anteriores", onVolver = onVolver)
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {

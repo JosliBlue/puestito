@@ -2,7 +2,9 @@
 
 package com.josliblue.puestito.ui.sales
 
-import com.josliblue.puestito.ui.common.FotoPerfil
+import com.josliblue.puestito.ui.common.TarjetaAccion
+import com.josliblue.puestito.ui.common.BarraSecundaria
+import com.josliblue.puestito.ui.common.BarraPrincipal
 import com.josliblue.puestito.ui.common.expresivo
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -25,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
@@ -47,7 +48,6 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -89,11 +89,7 @@ fun VentasScreen(
         modifier = Modifier.padding(contentPadding),
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            TopAppBar(
-                title = { Text("Ventas") },
-                actions = { FotoPerfil(onClick = onPerfil) },
-                windowInsets = WindowInsets(0),
-            )
+            BarraPrincipal(titulo = "Ventas", onPerfil = onPerfil)
         }
     ) { padding ->
         if (uiState.cargando) {
@@ -106,7 +102,8 @@ fun VentasScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                TarjetaNuevaVenta(
+                TarjetaAccion(
+                    titulo = "Nueva venta",
                     habilitada = uiState.semana != null,
                     onClick = onNuevaVenta
                 )
@@ -130,33 +127,6 @@ fun VentasScreen(
                     vacio = "Nadie te debe. 🎉",
                     filas = uiState.deudores.take(3),
                 ) { d -> FilaDeudor(d, onClick = { onAbrirCliente(d.clienteId) }) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TarjetaNuevaVenta(habilitada: Boolean, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        enabled = habilitada,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.expresivo(enabled = habilitada).then(Modifier.fillMaxWidth().height(160.dp))
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.height(8.dp))
-            Text("Nueva venta", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (!habilitada) {
-                Text("Abre una semana en Caja chica", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -325,18 +295,13 @@ fun DeudoresScreen(
     val total = uiState.deudores.sumOf { it.saldo }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Deudores") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
+            BarraSecundaria(titulo = "Deudores", onVolver = onVolver)
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Text(

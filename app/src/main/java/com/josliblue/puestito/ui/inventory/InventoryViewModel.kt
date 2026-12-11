@@ -1,5 +1,7 @@
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.data.model.Tienda
+import com.josliblue.puestito.data.repository.TemporadaRepository
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import com.josliblue.puestito.data.Preferencias
@@ -62,6 +64,16 @@ data class InventoryUiState(
     val gastosRecientes: List<Transaccion> = emptyList(),
     /** Valor de toda la mercadería activa: stock × costo unitario. */
     val valorInventario: Double = 0.0,
+    /** Hay una semana abierta en Caja chica: sin ella no se puede registrar una compra. */
+    val semanaAbierta: Boolean = false,
+)
+
+/** Datos de apoyo de Inventario que cambian poco. */
+private data class Catalogos(
+    val categorias: List<Categoria>,
+    val tiendas: List<Tienda>,
+    val gastos: List<Transaccion>,
+    val semanaAbierta: Boolean,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -70,6 +82,7 @@ class InventoryViewModel(
     categoriaRepository: CategoriaRepository,
     tiendaRepository: TiendaRepository,
     transaccionRepository: TransaccionRepository,
+    temporadaRepository: TemporadaRepository,
     preferencias: Preferencias,
 ) : ViewModel() {
 
@@ -101,7 +114,8 @@ class InventoryViewModel(
             tiendaRepository.observarTodas(),
             // El historial no debe frenar la pantalla: arranca vacío.
             transaccionRepository.observarGastosRecientes().onStart { emit(emptyList()) },
-        ) { categorias, tiendas, gastos -> Triple(categorias, tiendas, gastos) }
+            temporadaRepository.observarSeccionAbierta(),
+        ) { categorias, tiendas, gastos, semana -> Catalogos(categorias, tiendas, gastos, semana != null) }
     }
 
     val uiState: StateFlow<InventoryUiState> = combine(
@@ -110,7 +124,7 @@ class InventoryViewModel(
         filtro,
         refrescando,
         limite,
-    ) { productos, (categorias, tiendas, gastos), f, refrescandoAhora, n ->
+    ) { productos, (categorias, tiendas, gastos, semanaAbierta), f, refrescandoAhora, n ->
         val filtrados = filtrarProductos(productos, f.busqueda.orEmpty(), f.categoriaId, f.mostrarInactivos)
         InventoryUiState(
             cargando = false,
@@ -125,6 +139,7 @@ class InventoryViewModel(
             nombresTienda = tiendas.associate { it.id to it.nombre },
             gastosRecientes = gastos,
             valorInventario = valorInventario(productos),
+            semanaAbierta = semanaAbierta,
         )
     }
         // Filtrar y sumar el inventario fuera del hilo principal.
@@ -190,6 +205,7 @@ class InventoryViewModel(
                     c.categoriaRepository,
                     c.tiendaRepository,
                     c.transaccionRepository,
+                    c.temporadaRepository,
                     c.preferencias,
                 )
             }

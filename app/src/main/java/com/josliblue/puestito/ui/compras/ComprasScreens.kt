@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.compras
 
+import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -47,7 +47,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,12 +95,7 @@ fun NuevaCompraScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text("Nueva compra") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
+            BarraSecundaria(titulo = "Nueva compra", onVolver = onVolver)
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -407,12 +401,7 @@ fun HistorialComprasScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text("Compras y gastos") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
+            BarraSecundaria(titulo = "Compras y gastos", onVolver = onVolver)
         }
     ) { padding ->
         if (uiState.cargando) {
@@ -422,7 +411,7 @@ fun HistorialComprasScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Card(

@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.producto
 
+import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
@@ -40,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -61,7 +61,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,15 +112,7 @@ fun ProductoScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(if (uiState.esNuevo) "Nuevo producto" else "Editar producto") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                },
-                windowInsets = WindowInsets(0),
-            )
+            BarraSecundaria(titulo = if (uiState.esNuevo) "Nuevo producto" else "Editar producto", onVolver = onVolver)
         }
     ) { padding ->
         if (uiState.cargando) {

@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.clientes
 
+import androidx.compose.material3.FloatingActionButton
+import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
@@ -20,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -35,14 +36,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,15 +78,13 @@ fun ClientesScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Clientes") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                },
-                actions = {
-                    IconButton(onClick = onNuevoCliente, modifier = Modifier.expresivo()) { Icon(Icons.Filled.PersonAdd, contentDescription = "Nuevo cliente") }
-                }
-            )
+            BarraSecundaria(titulo = "Clientes", onVolver = onVolver)
+        },
+        // Crear: FAB, igual que en Categorías y Tiendas.
+        floatingActionButton = {
+            FloatingActionButton(onClick = onNuevoCliente, modifier = Modifier.expresivo()) {
+                Icon(Icons.Filled.PersonAdd, contentDescription = "Nuevo cliente")
+            }
         }
     ) { padding ->
         if (uiState.cargando) {
@@ -96,8 +93,8 @@ fun ClientesScreen(
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 OutlinedTextField(
@@ -124,7 +121,7 @@ fun ClientesScreen(
                 }
             }
             if (uiState.clientes.isEmpty()) {
-                item { Text("No hay clientes" + if (uiState.busqueda.isNotEmpty()) " con ese nombre." else ". Crea uno con el botón de arriba.") }
+                item { Text("No hay clientes" + if (uiState.busqueda.isNotEmpty()) " con ese nombre." else ". Crea uno con el botón +.") }
             }
             items(uiState.clientes, key = { it.id }) { c -> FilaCliente(c, onClick = { onAbrirCliente(c.id) }) }
         }
@@ -180,12 +177,7 @@ fun ClienteScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text(if (uiState.esNuevo) "Nuevo cliente" else uiState.cliente?.nombreCompleto() ?: "Cliente") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver, modifier = Modifier.expresivo()) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
-                }
-            )
+            BarraSecundaria(titulo = if (uiState.esNuevo) "Nuevo cliente" else uiState.cliente?.nombreCompleto() ?: "Cliente", onVolver = onVolver)
         }
     ) { padding ->
         if (uiState.cargando) {
@@ -295,7 +287,7 @@ private fun FormularioCliente(form: FormCliente, onCambio: (FormCliente) -> Unit
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             modifier = Modifier.fillMaxWidth()
         )
-        OutlinedButton(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
+        Button(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
             Text(if (esNuevo) "Crear cliente" else "Guardar datos")
         }
     }

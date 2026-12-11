@@ -2,7 +2,9 @@
 
 package com.josliblue.puestito.ui.cash
 
-import com.josliblue.puestito.ui.common.FotoPerfil
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Scaffold
+import com.josliblue.puestito.ui.common.BarraPrincipal
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
 import com.josliblue.puestito.ui.common.rememberHapticos
@@ -95,92 +97,95 @@ fun PettyCashScreen(
         claveAnterior = claveCaja
     }
 
-    Box(Modifier.fillMaxSize().padding(contentPadding)) {
-        if (uiState.cargando) {
-            LoadingIndicator(Modifier.align(Alignment.Center))
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                item {
-                    Encabezado(onPerfil = onPerfil)
-                }
+    Scaffold(
+        modifier = Modifier.padding(contentPadding),
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = { BarraPrincipal(titulo = "Caja chica", onPerfil = onPerfil) },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            if (uiState.cargando) {
+                LoadingIndicator(Modifier.align(Alignment.Center))
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
 
-                val temporada = uiState.temporada
-                val semana = uiState.semanaAbierta
-                if (temporada == null) {
-                    item {
-                        TarjetaAbrir(
-                            clave = "temporada",
-                            titulo = "Abrir temporada",
-                            explicacion = "Una temporada agrupa tus semanas de trabajo. Al abrirla se abre también la semana 1.",
-                            fondoSugerido = null,
-                            inventarioSugerido = uiState.inicio.inventarioInicial,
-                            notaInventario = "Calculado con tu stock × costo por unidad. Puedes cambiarlo.",
-                            boton = "Abrir temporada",
-                            onAbrir = viewModel::abrirTemporada,
-                        )
-                    }
-                    return@LazyColumn
-                }
-
-                item { TarjetaTemporada(temporada) }
-
-                if (uiState.puntos.isNotEmpty()) {
-                    item {
-                        TarjetaGrafico("Ventas vs. compras y gastos", "Por semana; el neto es ventas − compras y gastos.") {
-                            BarrasSemanas(uiState.puntos)
+                    val temporada = uiState.temporada
+                    val semana = uiState.semanaAbierta
+                    if (temporada == null) {
+                        item {
+                            TarjetaAbrir(
+                                clave = "temporada",
+                                titulo = "Abrir temporada",
+                                explicacion = "Una temporada agrupa tus semanas de trabajo. Al abrirla se abre también la semana 1.",
+                                fondoSugerido = null,
+                                inventarioSugerido = uiState.inicio.inventarioInicial,
+                                notaInventario = "Calculado con tu stock × costo por unidad. Puedes cambiarlo.",
+                                boton = "Abrir temporada",
+                                onAbrir = viewModel::abrirTemporada,
+                            )
                         }
+                        return@LazyColumn
                     }
-                    item { TarjetaFlujo(uiState) }
-                }
 
-                if (semana != null) {
-                    item { TarjetaSemanaAbierta(semana, uiState) }
-                } else {
-                    item {
-                        TarjetaAbrir(
-                            clave = "semana${uiState.inicio.numero}",
-                            titulo = "Abrir semana ${uiState.inicio.numero}",
-                            explicacion = "El fondo es lo que quedó en caja la semana anterior (contado − ahorros).",
-                            fondoSugerido = uiState.inicio.fondoInicial,
-                            inventarioSugerido = uiState.inicio.inventarioInicial,
-                            notaInventario = "Es el inventario final de la semana anterior. Puedes cambiarlo.",
-                            boton = "Abrir semana",
-                            onAbrir = viewModel::abrirSemana,
-                        )
-                    }
-                }
+                    item { TarjetaTemporada(temporada) }
 
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (semana != null) {
-                            Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
-                                Text("Cerrar semana ${semana.numero}")
+                    if (uiState.puntos.isNotEmpty()) {
+                        item {
+                            TarjetaGrafico("Ventas vs. compras y gastos", "Por semana; el neto es ventas − compras y gastos.") {
+                                BarrasSemanas(uiState.puntos)
                             }
                         }
-                        OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
-                            Text("Terminar temporada")
+                        item { TarjetaFlujo(uiState) }
+                    }
+
+                    if (semana != null) {
+                        item { TarjetaSemanaAbierta(semana, uiState) }
+                    } else {
+                        item {
+                            TarjetaAbrir(
+                                clave = "semana${uiState.inicio.numero}",
+                                titulo = "Abrir semana ${uiState.inicio.numero}",
+                                explicacion = "El fondo es lo que quedó en caja la semana anterior (contado − ahorros).",
+                                fondoSugerido = uiState.inicio.fondoInicial,
+                                inventarioSugerido = uiState.inicio.inventarioInicial,
+                                notaInventario = "Es el inventario final de la semana anterior. Puedes cambiarlo.",
+                                boton = "Abrir semana",
+                                onAbrir = viewModel::abrirSemana,
+                            )
                         }
                     }
-                }
 
-                val cerradas = uiState.semanas.filter { it.resumen != null }
-                if (cerradas.isNotEmpty()) {
                     item {
-                        Text(
-                            "Semanas cerradas",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (semana != null) {
+                                Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
+                                    Text("Cerrar semana ${semana.numero}")
+                                }
+                            }
+                            OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
+                                Text("Terminar temporada")
+                            }
+                        }
                     }
-                    items(cerradas, key = { it.id }) { FilaSemanaCerrada(it) }
+
+                    val cerradas = uiState.semanas.filter { it.resumen != null }
+                    if (cerradas.isNotEmpty()) {
+                        item {
+                            Text(
+                                "Semanas cerradas",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+                        items(cerradas, key = { it.id }) { FilaSemanaCerrada(it) }
+                    }
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
     val semana = uiState.semanaAbierta
@@ -207,19 +212,6 @@ fun PettyCashScreen(
                 dialogoTerminar = false
             }
         )
-    }
-}
-
-@Composable
-private fun Encabezado(onPerfil: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "Caja chica",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
-        FotoPerfil(onClick = onPerfil)
     }
 }
 

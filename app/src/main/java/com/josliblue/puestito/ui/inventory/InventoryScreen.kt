@@ -2,9 +2,10 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.ui.common.TarjetaAccion
+import com.josliblue.puestito.ui.common.BarraPrincipal
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import com.josliblue.puestito.ui.common.FotoPerfil
 import com.josliblue.puestito.ui.common.expresivo
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.snapshotFlow
@@ -195,7 +196,11 @@ fun InventoryScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!filtro.buscando) {
-                    filaCompleta("nueva_compra") { TarjetaNuevaCompra(onClick = onNuevaCompra) }
+                    filaCompleta("nueva_compra") { TarjetaAccion(
+                            titulo = "Nueva compra",
+                            habilitada = uiState.semanaAbierta,
+                            onClick = onNuevaCompra
+                        ) }
                     filaCompleta("historial") {
                         HistorialGastos(
                             gastos = uiState.gastosRecientes,
@@ -263,22 +268,16 @@ private fun LazyGridScope.filaCompleta(key: String, contenido: @Composable () ->
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { contenido() }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BarraNormal(
     onBuscar: () -> Unit,
     onPerfil: () -> Unit,
 ) {
-    TopAppBar(
-        title = { Text("Inventario", fontWeight = FontWeight.Bold) },
-        actions = {
-            IconButton(onClick = onBuscar, modifier = Modifier.expresivo()) {
-                Icon(Icons.Filled.Search, contentDescription = "Buscar producto")
-            }
-            FotoPerfil(onClick = onPerfil)
-        },
-        windowInsets = WindowInsets(0),
-    )
+    BarraPrincipal(titulo = "Inventario", onPerfil = onPerfil) {
+        IconButton(onClick = onBuscar, modifier = Modifier.expresivo()) {
+            Icon(Icons.Filled.Search, contentDescription = "Buscar producto")
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -317,29 +316,6 @@ private fun BarraBusqueda(texto: String, onCambio: (String) -> Unit, onCerrar: (
         },
         windowInsets = WindowInsets(0),
     )
-}
-
-@Composable
-private fun TarjetaNuevaCompra(onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.expresivo().then(Modifier.fillMaxWidth().height(160.dp))
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.height(8.dp))
-            Text("Nueva compra", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        }
-    }
 }
 
 @Composable
