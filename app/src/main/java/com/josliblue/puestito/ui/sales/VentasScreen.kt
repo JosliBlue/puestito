@@ -2,6 +2,9 @@
 
 package com.josliblue.puestito.ui.sales
 
+import androidx.compose.material.icons.filled.People
+import com.josliblue.puestito.ui.common.OpcionGestion
+import com.josliblue.puestito.ui.common.SeccionGestion
 import com.josliblue.puestito.ui.common.TarjetaAccion
 import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.BarraPrincipal
@@ -82,6 +85,7 @@ fun VentasScreen(
     onVerDeudores: () -> Unit,
     onAbrirCliente: (String) -> Unit,
     onPerfil: () -> Unit,
+    onClientes: () -> Unit,
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,6 +131,13 @@ fun VentasScreen(
                     vacio = "Nadie te debe. 🎉",
                     filas = uiState.deudores.take(3),
                 ) { d -> FilaDeudor(d, onClick = { onAbrirCliente(d.clienteId) }) }
+            }
+            item {
+                // El LazyColumn ya tiene 16dp a los lados.
+                SeccionGestion(
+                    listOf(OpcionGestion("Clientes", Icons.Filled.People, onClientes)),
+                    margenLateral = 0.dp,
+                )
             }
         }
     }

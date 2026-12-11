@@ -2,6 +2,21 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.ui.common.OpcionGestion
+import com.josliblue.puestito.ui.common.SeccionGestion
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.AddBox
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.foundation.lazy.LazyColumn
+import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.TarjetaAccion
 import com.josliblue.puestito.ui.common.BarraPrincipal
 import androidx.compose.runtime.rememberUpdatedState
@@ -98,13 +113,10 @@ import coil3.compose.AsyncImage
  * Inventario:
  * 1. Tarjeta grande "Nueva compra".
  * 2. Historial de gastos (últimas 3 compras o gastos) con "Ver todos".
- * 3. Chips de categoría.
- * 4. Cuadrícula de 2 columnas con los productos.
- *
- * Buscador: la lupa de la barra de arriba convierte el título en un campo de texto.
- * Mientras buscas se ocultan la tarjeta y el historial, y solo quedan los chips y los resultados.
+ * 3. Productos: fila horizontal con los activos en orden alfabético (hasta 10)
+ *    y "Ver todos", que abre [ProductosScreen] con todos los productos.
+ * 4. Gestión: Categorías, Tiendas y Nuevo producto.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventoryScreen(
     contentPadding: PaddingValues,
@@ -112,6 +124,133 @@ fun InventoryScreen(
     onPerfil: () -> Unit,
     onNuevaCompra: () -> Unit,
     onVerCompras: () -> Unit,
+    onVerProductos: () -> Unit,
+    onCategorias: () -> Unit,
+    onTiendas: () -> Unit,
+    onNuevoProducto: () -> Unit,
+    viewModel: InventoryViewModel = viewModel(factory = InventoryViewModel.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    Scaffold(
+        modifier = Modifier.padding(contentPadding),
+        contentWindowInsets = WindowInsets(0),
+        topBar = { BarraPrincipal(titulo = "Inventario", onPerfil = onPerfil) },
+    ) { padding ->
+        if (uiState.cargando) {
+            Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { LoadingIndicator() }
+            return@Scaffold
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "nueva_compra") {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    TarjetaAccion(
+                        titulo = "Nueva compra",
+                        habilitada = uiState.semanaAbierta,
+                        onClick = onNuevaCompra
+                    )
+                }
+            }
+            item(key = "historial") {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    HistorialGastos(gastos = uiState.gastosRecientes, onVerTodos = onVerCompras)
+                }
+            }
+            item(key = "productos") {
+                FilaProductos(
+                    productos = uiState.productosFila,
+                    nombresCategoria = uiState.nombresCategoria,
+                    nombresTienda = uiState.nombresTienda,
+                    onAbrirProducto = onAbrirProducto,
+                    onVerTodos = onVerProductos,
+                )
+            }
+            item(key = "gestion") {
+                SeccionGestion(
+                    listOf(
+                        OpcionGestion("Categorías", Icons.Filled.Category, onCategorias),
+                        OpcionGestion("Tiendas", Icons.Filled.Storefront, onTiendas),
+                        OpcionGestion("Nuevo producto", Icons.Filled.AddBox, onNuevoProducto),
+                    )
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Productos": encabezado con "Ver todos" y fila horizontal con los productos activos
+ * en orden alfabético (hasta 10). "Ver todos" del encabezado abre la lista completa.
+ */
+@Composable
+private fun FilaProductos(
+    productos: List<Producto>,
+    nombresCategoria: Map<String, String>,
+    nombresTienda: Map<String, String>,
+    onAbrirProducto: (String) -> Unit,
+    onVerTodos: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.Inventory2,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "PRODUCTOS",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onVerTodos, modifier = Modifier.expresivo()) { Text("Ver todos") }
+        }
+        if (productos.isEmpty()) {
+            OutlinedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                Text(
+                    "Aún no tienes productos. Créalos en Gestión → Nuevo producto.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items(productos, key = { it.id }) { producto ->
+                    Box(Modifier.width(168.dp)) {
+                        TarjetaProducto(
+                            producto = producto,
+                            categoria = nombresCategoria[producto.categoriaID],
+                            tiendaMejorCosto = nombresTienda[producto.mejorCostoTiendaID],
+                            onClick = { onAbrirProducto(producto.id) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Todos los productos (se abre con "Ver todos" de la sección Productos):
+ * chips de categoría, total y valor de la mercadería, y cuadrícula de 2 columnas
+ * que carga de 10 en 10. La lupa de la barra convierte el título en un buscador.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProductosScreen(
+    contentPadding: PaddingValues,
+    onAbrirProducto: (String) -> Unit,
+    onVolver: () -> Unit,
     viewModel: InventoryViewModel = viewModel(factory = InventoryViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -133,10 +272,11 @@ fun InventoryScreen(
                     onCerrar = viewModel::cerrarBuscador,
                 )
             } else {
-                BarraNormal(
-                    onBuscar = viewModel::abrirBuscador,
-                    onPerfil = onPerfil,
-                )
+                BarraSecundaria(titulo = "Productos", onVolver = onVolver) {
+                    IconButton(onClick = viewModel::abrirBuscador, modifier = Modifier.expresivo()) {
+                        Icon(Icons.Filled.Search, contentDescription = "Buscar producto")
+                    }
+                }
             }
         }
     ) { padding ->
@@ -195,26 +335,39 @@ fun InventoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!filtro.buscando) {
-                    filaCompleta("nueva_compra") { TarjetaAccion(
-                            titulo = "Nueva compra",
-                            habilitada = uiState.semanaAbierta,
-                            onClick = onNuevaCompra
-                        ) }
-                    filaCompleta("historial") {
-                        HistorialGastos(
-                            gastos = uiState.gastosRecientes,
-                            onVerTodos = onVerCompras,
-                        )
-                    }
-                }
-
                 filaCompleta("chips") {
                     ChipsCategorias(
                         categorias = uiState.categoriasActivas.map { it.id to it.nombre },
                         seleccionada = filtro.categoriaId,
                         onSeleccionar = viewModel::filtrarCategoria,
                     )
+                }
+
+                filaCompleta("inactivos") {
+                    // Toda la fila cambia el interruptor (más fácil de tocar).
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .toggleable(
+                                value = filtro.mostrarInactivos,
+                                role = Role.Switch,
+                                onValueChange = viewModel::cambiarMostrarInactivos,
+                            )
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Ver productos inactivos",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = filtro.mostrarInactivos,
+                            onCheckedChange = null,
+                            modifier = Modifier.expresivo(),
+                        )
+                    }
                 }
 
                 filaCompleta("resumen") {
@@ -266,18 +419,6 @@ fun InventoryScreen(
 /** Un elemento que ocupa las 2 columnas de la cuadrícula. */
 private fun LazyGridScope.filaCompleta(key: String, contenido: @Composable () -> Unit) {
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { contenido() }
-}
-
-@Composable
-private fun BarraNormal(
-    onBuscar: () -> Unit,
-    onPerfil: () -> Unit,
-) {
-    BarraPrincipal(titulo = "Inventario", onPerfil = onPerfil) {
-        IconButton(onClick = onBuscar, modifier = Modifier.expresivo()) {
-            Icon(Icons.Filled.Search, contentDescription = "Buscar producto")
-        }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -438,7 +579,12 @@ private fun TarjetaProducto(
     tiendaMejorCosto: String?,
     onClick: () -> Unit,
 ) {
-    OutlinedCard(onClick = onClick, shape = RoundedCornerShape(20.dp), modifier = Modifier.expresivo()) {
+    OutlinedCard(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        // Los inactivos se ven apagados (además de "(inactivo)" en el nombre).
+        modifier = Modifier.expresivo().then(Modifier.alpha(if (producto.activo) 1f else 0.6f))
+    ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Foto del producto (miniatura de Cloudinary) o su inicial si no tiene foto.
             Box(
@@ -470,6 +616,13 @@ private fun TarjetaProducto(
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
                     )
                 }
+                if (!producto.activo) {
+                    Etiqueta(
+                        texto = "Inactivo",
+                        error = false,
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                    )
+                }
                 if (categoria != null) {
                     Etiqueta(
                         texto = categoria,
@@ -480,49 +633,43 @@ private fun TarjetaProducto(
             }
 
             Text(
-                producto.nombre + if (!producto.activo) " (inactivo)" else "",
+                producto.nombre,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
+                // Una sola línea: si no cabe, termina en "…".
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = if (producto.activo) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                    if (producto.mejorCostoUnitario > 0) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "Mejor costo:",
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                "${producto.mejorCostoUnitario.comoMoneda()}/u",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Text(
-                            "En ${tiendaMejorCosto ?: "otra tienda"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        Text(
-                            "Sin precios de compra",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+            // Mejor precio de compra: la tienda a la izquierda y el costo por unidad a la derecha.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (producto.mejorCostoUnitario > 0) {
+                    Text(
+                        tiendaMejorCosto ?: "Otra tienda",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        producto.mejorCostoUnitario.comoMoneda(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                } else {
+                    Text(
+                        "Sin precio de compra",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

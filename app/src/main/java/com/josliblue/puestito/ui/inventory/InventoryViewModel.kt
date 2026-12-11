@@ -1,5 +1,6 @@
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.util.paraBuscar
 import com.josliblue.puestito.data.model.Tienda
 import com.josliblue.puestito.data.repository.TemporadaRepository
 import kotlinx.coroutines.flow.flowOn
@@ -66,6 +67,8 @@ data class InventoryUiState(
     val valorInventario: Double = 0.0,
     /** Hay una semana abierta en Caja chica: sin ella no se puede registrar una compra. */
     val semanaAbierta: Boolean = false,
+    /** Fila "Productos" de Inventario: los activos en orden alfabético, hasta [MAX_FILA_PRODUCTOS]. */
+    val productosFila: List<Producto> = emptyList(),
 )
 
 /** Datos de apoyo de Inventario que cambian poco. */
@@ -83,7 +86,7 @@ class InventoryViewModel(
     tiendaRepository: TiendaRepository,
     transaccionRepository: TransaccionRepository,
     temporadaRepository: TemporadaRepository,
-    preferencias: Preferencias,
+    private val preferencias: Preferencias,
 ) : ViewModel() {
 
     private val filtroLocal = MutableStateFlow(FiltroInventario())
@@ -115,7 +118,9 @@ class InventoryViewModel(
             // El historial no debe frenar la pantalla: arranca vacío.
             transaccionRepository.observarGastosRecientes().onStart { emit(emptyList()) },
             temporadaRepository.observarSeccionAbierta(),
-        ) { categorias, tiendas, gastos, semana -> Catalogos(categorias, tiendas, gastos, semana != null) }
+        ) { categorias, tiendas, gastos, semana ->
+            Catalogos(categorias, tiendas, gastos, semana != null)
+        }
     }
 
     val uiState: StateFlow<InventoryUiState> = combine(
@@ -126,6 +131,9 @@ class InventoryViewModel(
         limite,
     ) { productos, (categorias, tiendas, gastos, semanaAbierta), f, refrescandoAhora, n ->
         val filtrados = filtrarProductos(productos, f.busqueda.orEmpty(), f.categoriaId, f.mostrarInactivos)
+        // Fila de Inventario: solo activos (sin importar "Ver inactivos"), sin tildes ni mayúsculas al ordenar.
+        val activos = filtrarProductos(productos, "", TODAS_LAS_CATEGORIAS, mostrarInactivos = false)
+            .sortedBy { it.nombre.paraBuscar() }
         InventoryUiState(
             cargando = false,
             refrescando = refrescandoAhora,
@@ -140,6 +148,7 @@ class InventoryViewModel(
             gastosRecientes = gastos,
             valorInventario = valorInventario(productos),
             semanaAbierta = semanaAbierta,
+            productosFila = activos.take(MAX_FILA_PRODUCTOS),
         )
     }
         // Filtrar y sumar el inventario fuera del hilo principal.
@@ -188,6 +197,12 @@ class InventoryViewModel(
         filtroLocal.value = filtroLocal.value.copy(busqueda = texto)
     }
 
+    /** "Ver productos inactivos": se guarda en el teléfono (Preferencias). */
+    fun cambiarMostrarInactivos(mostrar: Boolean) {
+        reiniciarLimite()
+        preferencias.cambiarMostrarInactivos(mostrar)
+    }
+
     fun filtrarCategoria(categoriaId: String) {
         reiniciarLimite()
         filtroLocal.value = filtroLocal.value.copy(categoriaId = categoriaId)
@@ -196,6 +211,9 @@ class InventoryViewModel(
     companion object {
         /** Productos por "página" de la carga por partes. */
         const val POR_PAGINA = 10
+
+        /** Productos en la fila horizontal de Inventario. */
+        const val MAX_FILA_PRODUCTOS = 10
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

@@ -15,14 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoneyOff
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Store
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,7 +30,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.josliblue.puestito.ui.common.Avatar
 import com.josliblue.puestito.ui.common.expresivo
@@ -63,18 +55,12 @@ import com.josliblue.puestito.ui.common.rememberCuenta
 @Composable
 fun PerfilScreen(
     onVolver: () -> Unit,
-    onNuevoProducto: () -> Unit,
-    onCategorias: () -> Unit,
-    onTiendas: () -> Unit,
     onVentasSemana: () -> Unit,
-    onDeudores: () -> Unit,
-    onClientes: () -> Unit,
     onReporteTemporada: () -> Unit,
     onTemporadasAnteriores: () -> Unit,
     viewModel: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
 ) {
     val cuenta = rememberCuenta()
-    val mostrarInactivos by viewModel.mostrarInactivos.collectAsStateWithLifecycle()
     var confirmarSalir by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -103,28 +89,8 @@ fun PerfilScreen(
                 }
             }
 
-            item { Seccion("Gestión") }
-            item { Opcion(Icons.Filled.AddBox, "Nuevo producto", onNuevoProducto) }
-            item { Opcion(Icons.Filled.Category, "Categorías", onCategorias) }
-            item { Opcion(Icons.Filled.Store, "Tiendas", onTiendas) }
-            item { Opcion(Icons.Filled.People, "Clientes", onClientes) }
-
-            item { Seccion("Inventario") }
-            item {
-                ListItem(
-                    headlineContent = { Text("Ver productos inactivos") },
-                    supportingContent = { Text("Muestra en Inventario los productos desactivados") },
-                    leadingContent = { Icon(Icons.Filled.VisibilityOff, contentDescription = null) },
-                    trailingContent = {
-                        Switch(checked = mostrarInactivos, onCheckedChange = null)
-                    },
-                    modifier = Modifier.clickable { viewModel.cambiarMostrarInactivos(!mostrarInactivos) }
-                )
-            }
-
             item { Seccion("Ventas") }
             item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la semana", onVentasSemana) }
-            item { Opcion(Icons.Filled.MoneyOff, "Deudores", onDeudores) }
 
             item { Seccion("Caja chica") }
             item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada) }

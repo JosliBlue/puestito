@@ -67,7 +67,7 @@ import com.josliblue.puestito.util.comoMoneda
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** Lista de clientes con lo que debe cada uno. */
+/** Gestión de clientes: lista por nombre (sin deudas; eso está en Deudores). */
 @Composable
 fun ClientesScreen(
     onVolver: () -> Unit,
@@ -109,8 +109,9 @@ fun ClientesScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Por cobrar: ${uiState.totalPorCobrar.comoMoneda()}",
-                        style = MaterialTheme.typography.titleMedium,
+                        "${uiState.clientes.size} clientes",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
@@ -139,24 +140,19 @@ private fun FilaCliente(cliente: Cliente, onClick: () -> Unit) {
                     Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (cliente.saldoFiado > 0.004) {
-                Text(
-                    cliente.saldoFiado.comoMoneda(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error
-                )
-            } else {
-                Text("Al día", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            }
         }
     }
 }
 
-/** Crear o editar un cliente, ver sus fiados y registrar abonos. */
+/**
+ * Crear o editar un cliente, ver sus fiados y registrar abonos.
+ * Con [soloDatos] (desde Gestión → Clientes) solo muestra sus datos y Desactivar/Reactivar,
+ * sin saldo, fiados ni abonos.
+ */
 @Composable
 fun ClienteScreen(
     onVolver: () -> Unit,
+    soloDatos: Boolean = false,
     viewModel: ClienteViewModel = viewModel(factory = ClienteViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -189,12 +185,13 @@ fun ClienteScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!uiState.esNuevo) {
+            val conFiados = !uiState.esNuevo && !soloDatos
+            if (conFiados) {
                 item { TarjetaSaldo(uiState, onAbonar = { dialogoAbono = true }) }
             }
             item { FormularioCliente(uiState.form, viewModel::cambiarForm, viewModel::guardar, uiState.esNuevo) }
 
-            if (!uiState.esNuevo) {
+            if (conFiados) {
                 item {
                     Text("Fiados", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -218,6 +215,8 @@ fun ClienteScreen(
                         onClick = { viewModel.abrirFiado(f.id) }
                     )
                 }
+            }
+            if (!uiState.esNuevo) {
                 uiState.cliente?.let { c ->
                     item {
                         TextButton(

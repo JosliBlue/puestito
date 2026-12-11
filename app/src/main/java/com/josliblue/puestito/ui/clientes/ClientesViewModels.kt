@@ -45,8 +45,6 @@ data class ClientesUiState(
     val busqueda: String = "",
     val mostrarInactivos: Boolean = false,
     val clientes: List<Cliente> = emptyList(),
-    /** Suma de lo que deben los clientes de la lista. */
-    val totalPorCobrar: Double = 0.0,
 )
 
 class ClientesViewModel(clienteRepository: ClienteRepository) : ViewModel() {
@@ -59,14 +57,13 @@ class ClientesViewModel(clienteRepository: ClienteRepository) : ViewModel() {
             val lista = todos
                 .filter { verInactivos || it.activo }
                 .filter { filtro.isEmpty() || it.nombreCompleto().paraBuscar().contains(filtro) || it.telefono.orEmpty().contains(texto.trim()) }
-                // Primero los que deben, de mayor a menor; luego los demás por nombre.
-                .sortedWith(compareByDescending<Cliente> { it.saldoFiado > 0.004 }.thenByDescending { it.saldoFiado }.thenBy { it.nombreCompleto().lowercase() })
+                // Por nombre (sin tildes ni mayúsculas). Las deudas se ven en Deudores.
+                .sortedBy { it.nombreCompleto().paraBuscar() }
             ClientesUiState(
                 cargando = false,
                 busqueda = texto,
                 mostrarInactivos = verInactivos,
                 clientes = lista,
-                totalPorCobrar = Dinero.sumar(lista.map { it.saldoFiado.coerceAtLeast(0.0) }),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ClientesUiState())
 
