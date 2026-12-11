@@ -78,7 +78,7 @@ import com.josliblue.puestito.util.comoMoneda
 /**
  * Pantalla principal de Ventas (misma estructura que Inventario):
  * 1. Tarjeta grande "Nueva venta".
- * 2. Historial de ventas de la semana (las últimas 3) con "Ver todos".
+ * 2. Historial de ventas de la sección (las últimas 3) con "Ver todos".
  * 3. Historial de deudores (los 3 que más deben) con "Ver todos".
  */
 @Composable
@@ -118,7 +118,7 @@ fun VentasScreen(
             item {
                 TarjetaAccion(
                     titulo = "Nueva venta",
-                    habilitada = uiState.semana != null,
+                    habilitada = uiState.seccion != null,
                     onClick = onNuevaVenta,
                     clave = "nueva-venta",
                 )
@@ -129,7 +129,7 @@ fun VentasScreen(
                     icono = Icons.Filled.History,
                     colorIcono = MaterialTheme.colorScheme.primary,
                     onVerTodos = onVerVentas,
-                    vacio = if (uiState.semana == null) "No hay sección abierta." else "Todavía no hay ventas esta sección.",
+                    vacio = if (uiState.seccion == null) "No hay sección abierta." else "Todavía no hay ventas esta sección.",
                     filas = uiState.ventas.take(3),
                 ) { FilaVentaResumen(it) }
             }

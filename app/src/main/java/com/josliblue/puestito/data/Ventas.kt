@@ -45,7 +45,7 @@ fun descripcionVenta(lineas: List<LineaVenta>): String =
         .joinToString(", ") { "${it.cantidad} × ${it.producto.nombre}" }
         .let { if (it.length > 120) it.take(119) + "…" else it }
 
-/** Totales de las ventas de una semana. Las anuladas no cuentan. */
+/** Totales de las ventas de una sección. Las anuladas no cuentan. */
 data class TotalesVentas(
     val efectivo: Double = 0.0,
     val fiado: Double = 0.0,

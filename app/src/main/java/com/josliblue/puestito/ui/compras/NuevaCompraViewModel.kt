@@ -50,7 +50,7 @@ data class Borrador(
 
 data class NuevaCompraUiState(
     val cargando: Boolean = true,
-    val semana: Seccion? = null,
+    val seccion: Seccion? = null,
     val tiendas: List<Tienda> = emptyList(),
     /** Productos comprables y activos que coinciden con la búsqueda. */
     val productos: List<Producto> = emptyList(),
@@ -80,11 +80,11 @@ class NuevaCompraViewModel(
         tiendaRepository.observarTodas().map { lista -> lista.filter { it.activo }.sortedBy { it.nombre.lowercase() } },
         temporadaRepository.observarSeccionAbierta(),
         borrador,
-    ) { productos, tiendas, semana, b ->
+    ) { productos, tiendas, seccion, b ->
         val filtro = b.busqueda.paraBuscar()
         NuevaCompraUiState(
             cargando = false,
-            semana = semana,
+            seccion = seccion,
             tiendas = tiendas,
             productos = productos
                 .filter { it.comprable && it.activo }
@@ -142,13 +142,13 @@ class NuevaCompraViewModel(
 
     fun registrarCompra() {
         val estado = uiState.value
-        val semana = estado.semana ?: return avisar("Abre una sección en Caja chica para registrar compras.")
+        val seccion = estado.seccion ?: return avisar("Abre una sección en Caja chica para registrar compras.")
         val tienda = estado.tienda ?: return avisar("Elige la tienda.")
         val lineas = estado.borrador.lineas
         if (lineas.isEmpty()) return avisar("Agrega al menos un producto.")
         val total = estado.total
         escribir("No se pudo registrar la compra.") {
-            compraRepository.registrarCompra(semana.temporadaID, semana.id, tienda, lineas, preciosPorProducto.toMap())
+            compraRepository.registrarCompra(seccion.temporadaID, seccion.id, tienda, lineas, preciosPorProducto.toMap())
         } ?: return
         // Los precios cambiaron: se vuelven a leer la próxima vez.
         lineas.forEach { preciosPorProducto.remove(it.producto.id) }
@@ -158,12 +158,12 @@ class NuevaCompraViewModel(
 
     fun registrarGasto(descripcion: String, valorTexto: String): Boolean {
         val estado = uiState.value
-        val semana = estado.semana ?: return falso("Abre una sección en Caja chica para registrar gastos.")
+        val seccion = estado.seccion ?: return falso("Abre una sección en Caja chica para registrar gastos.")
         if (descripcion.isBlank()) return falso("Escribe en qué fue el gasto.")
         val valor = Dinero.parsear(valorTexto)
         if (valor == null || valor <= 0) return falso("Revisa el monto.")
         escribir("No se pudo registrar el gasto.") {
-            compraRepository.registrarGasto(semana.temporadaID, semana.id, descripcion, valor, estado.tienda)
+            compraRepository.registrarGasto(seccion.temporadaID, seccion.id, descripcion, valor, estado.tienda)
         } ?: return false
         avisar("Gasto registrado: ${valor.comoMoneda()}")
         return true

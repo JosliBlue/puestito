@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Temporadas y secciones (semanas).
- * Regla: solo una temporada y una semana abiertas a la vez. La pantalla solo ofrece
+ * Temporadas y secciones.
+ * Regla: solo una temporada y una sección abiertas a la vez. La pantalla solo ofrece
  * "abrir" cuando no hay ninguna abierta; las escrituras usan WriteBatch, así funcionan sin internet.
  */
 class TemporadaRepository(
@@ -56,14 +56,14 @@ class TemporadaRepository(
             SetOptions.merge(),
         )
 
-    /** La semana abierta, o null. */
+    /** La sección abierta, o null. */
     fun observarSeccionAbierta(): Flow<Seccion?> =
         observarLista(Seccion::class.java) {
             rutas().secciones().whereEqualTo("estado", Estado.ABIERTA.name)
         }.map { it.maxByOrNull { s -> s.numero } }
 
     /**
-     * Todas las semanas de una temporada, de la más nueva a la más vieja.
+     * Todas las secciones de una temporada, de la más nueva a la más vieja.
      * Se ordena aquí para no necesitar un índice compuesto en Firestore.
      */
     fun observarSecciones(temporadaId: String): Flow<List<Seccion>> =
@@ -71,7 +71,7 @@ class TemporadaRepository(
             rutas().secciones().whereEqualTo("temporadaID", temporadaId)
         }.map { lista -> lista.sortedByDescending { it.numero } }
 
-    /** Abre una temporada y, en la misma escritura, su semana 1 con el mismo fondo e inventario. */
+    /** Abre una temporada y, en la misma escritura, su sección 1 con el mismo fondo e inventario. */
     fun abrirTemporada(fondoInicial: Double, inventarioInicial: Double): Task<Void> {
         val temporadaRef = rutas().temporadas().document()
         val seccionRef = rutas().secciones().document()
@@ -91,7 +91,7 @@ class TemporadaRepository(
             .commit()
     }
 
-    /** Abre una semana nueva dentro de la temporada. */
+    /** Abre una sección nueva dentro de la temporada. */
     fun abrirSeccion(temporadaId: String, numero: Int, fondoInicial: Double, inventarioInicial: Double): Task<Void> =
         rutas().secciones().document().set(
             Seccion(
@@ -102,7 +102,7 @@ class TemporadaRepository(
             )
         )
 
-    /** Cierra la semana y guarda su resumen. */
+    /** Cierra la sección y guarda su resumen. */
     fun cerrarSeccion(seccionId: String, resumen: ResumenSeccion): Task<Void> =
         rutas().secciones().document(seccionId).set(
             mapOf(

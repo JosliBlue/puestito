@@ -273,10 +273,10 @@ private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
             }
             if (debe) {
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(enabled = uiState.semana != null).then(Modifier.fillMaxWidth())) {
+                Button(onClick = onAbonar, enabled = uiState.seccion != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(enabled = uiState.seccion != null).then(Modifier.fillMaxWidth())) {
                     Text("Registrar abono")
                 }
-                if (uiState.semana == null) {
+                if (uiState.seccion == null) {
                     Text("Para cobrar, abre una sección en Caja chica.", style = MaterialTheme.typography.bodySmall)
                 }
             }

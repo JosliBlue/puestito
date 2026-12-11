@@ -12,45 +12,45 @@ import com.josliblue.puestito.util.Dinero
  * Son funciones puras: no tocan Firestore, así se pueden probar con JUnit.
  */
 
-/** Lo que entró y salió en la semana. */
-data class MovimientosSemana(
+/** Lo que entró y salió en la sección. */
+data class MovimientosSeccion(
     /** COMPRA + GASTO */
     val compras: Double = 0.0,
-    /** VENTA en efectivo + ABONO (pagos de fiados cobrados en la semana). */
+    /** VENTA en efectivo + ABONO (pagos de fiados cobrados en la sección). */
     val ventas: Double = 0.0,
 )
 
 /**
- * Suma las transacciones de una semana. Las anuladas y las ventas FIADO no cuentan como efectivo;
- * los ABONO (pagos de fiados) sí entran como ingreso en efectivo de la semana en que se cobran.
+ * Suma las transacciones de una sección. Las anuladas y las ventas FIADO no cuentan como efectivo;
+ * los ABONO (pagos de fiados) sí entran como ingreso en efectivo de la sección en que se cobran.
  */
-fun movimientosDe(transacciones: List<Transaccion>, abonosCobrados: Double = 0.0): MovimientosSemana {
+fun movimientosDe(transacciones: List<Transaccion>, abonosCobrados: Double = 0.0): MovimientosSeccion {
     val validas = transacciones.filter { !it.anulada }
     val compras = validas.filter { it.tipo == TipoTransaccion.COMPRA || it.tipo == TipoTransaccion.GASTO }
         .map { it.valor }
     val ventas = validas.filter { (it.tipo == TipoTransaccion.VENTA && it.formaPago != FormaPago.FIADO) || it.tipo == TipoTransaccion.ABONO }
         .map { it.valor }
-    return MovimientosSemana(
+    return MovimientosSeccion(
         compras = Dinero.sumar(compras),
         ventas = Dinero.sumar(ventas + abonosCobrados),
     )
 }
 
 /** fondoInicial − compras. Si sale negativo, las compras superaron el fondo. */
-fun efectivoSobrante(fondoInicial: Double, mov: MovimientosSemana): Double =
+fun efectivoSobrante(fondoInicial: Double, mov: MovimientosSeccion): Double =
     Dinero.restar(fondoInicial, mov.compras)
 
 /** efectivoSobrante + ventas: lo que debería haber en caja. */
-fun efectivoEsperado(fondoInicial: Double, mov: MovimientosSemana): Double =
+fun efectivoEsperado(fondoInicial: Double, mov: MovimientosSeccion): Double =
     Dinero.sumar(efectivoSobrante(fondoInicial, mov), mov.ventas)
 
 /**
- * Arma el resumen que se guarda al cerrar la semana.
- * @param flujoAnterior flujoCajaNeto de la semana anterior (0 en la primera).
+ * Arma el resumen que se guarda al cerrar la sección.
+ * @param flujoAnterior flujoCajaNeto de la sección anterior (0 en la primera).
  */
 fun calcularResumen(
     seccion: Seccion,
-    mov: MovimientosSemana,
+    mov: MovimientosSeccion,
     efectivoContado: Double,
     ahorros: Double,
     inventarioFinal: Double,
@@ -72,41 +72,41 @@ fun calcularResumen(
     flujoCajaNeto = Dinero.restar(Dinero.sumar(flujoAnterior, mov.ventas), mov.compras),
 )
 
-/** Lo que se sugiere al abrir la semana siguiente (el usuario lo puede cambiar). */
-data class InicioSemana(val numero: Int, val fondoInicial: Double, val inventarioInicial: Double)
+/** Lo que se sugiere al abrir la sección siguiente (el usuario lo puede cambiar). */
+data class InicioSeccion(val numero: Int, val fondoInicial: Double, val inventarioInicial: Double)
 
 /**
- * Sugerencia para la siguiente semana de la temporada, a partir de la última semana cerrada.
+ * Sugerencia para la siguiente sección de la temporada, a partir de la última sección cerrada.
  * El fondo es lo que de verdad quedó en caja: efectivo contado − ahorros.
- * Si no hay semanas cerradas, usa el fondo y el inventario de la temporada.
+ * Si no hay secciones cerradas, usa el fondo y el inventario de la temporada.
  */
-fun inicioSiguienteSemana(
-    semanas: List<Seccion>,
+fun inicioSiguienteSeccion(
+    secciones: List<Seccion>,
     fondoTemporada: Double,
     inventarioTemporada: Double,
-): InicioSemana {
-    val numero = (semanas.maxOfOrNull { it.numero } ?: 0) + 1
-    val ultima = semanas.filter { it.resumen != null }.maxByOrNull { it.numero }
-    val resumen = ultima?.resumen ?: return InicioSemana(numero, fondoTemporada, inventarioTemporada)
-    return InicioSemana(
+): InicioSeccion {
+    val numero = (secciones.maxOfOrNull { it.numero } ?: 0) + 1
+    val ultima = secciones.filter { it.resumen != null }.maxByOrNull { it.numero }
+    val resumen = ultima?.resumen ?: return InicioSeccion(numero, fondoTemporada, inventarioTemporada)
+    return InicioSeccion(
         numero = numero,
         fondoInicial = Dinero.restar(resumen.efectivoContado, resumen.ahorros),
         inventarioInicial = resumen.inventarioFinal,
     )
 }
 
-/** flujoCajaNeto de la última semana cerrada, o 0 si no hay. */
-fun flujoAnterior(semanas: List<Seccion>): Double =
-    semanas.filter { it.resumen != null }.maxByOrNull { it.numero }?.resumen?.flujoCajaNeto ?: 0.0
+/** flujoCajaNeto de la última sección cerrada, o 0 si no hay. */
+fun flujoAnterior(secciones: List<Seccion>): Double =
+    secciones.filter { it.resumen != null }.maxByOrNull { it.numero }?.resumen?.flujoCajaNeto ?: 0.0
 
-// ---------- Cierre de semana con los valores del modal (editables) ----------
+// ---------- Cierre de sección con los valores del modal (editables) ----------
 
 /**
- * Fondo con el que empezaría la próxima semana: el efectivo real que queda en caja,
+ * Fondo con el que empezaría la próxima sección: el efectivo real que queda en caja,
  * efectivo sobrante + ventas − ahorros (lo único que sale de caja y no vuelve son los ahorros).
  * ÚNICO lugar de esta fórmula: si se decide otra, se cambia solo aquí.
  */
-fun fondoSiguienteSemana(efectivoSobrante: Double, ventas: Double, ahorros: Double): Double =
+fun fondoSiguienteSeccion(efectivoSobrante: Double, ventas: Double, ahorros: Double): Double =
     Dinero.restar(Dinero.sumar(efectivoSobrante, ventas), ahorros)
 
 /** flujoCajaNeto anterior + ventas − compras. */
@@ -136,8 +136,8 @@ fun flujoAlCambiar(flujoAnterior: Double, comprasTexto: String, ventasTexto: Str
     return String.format(java.util.Locale.US, "%.2f", flujoCajaNeto(flujoAnterior, ventas, compras))
 }
 
-/** Lo que el usuario dejó en el modal de cerrar semana. */
-data class ValoresCierreSemana(
+/** Lo que el usuario dejó en el modal de cerrar sección. */
+data class ValoresCierreSeccion(
     val compras: Double,
     val efectivoSobrante: Double,
     val ventas: Double,
@@ -148,11 +148,11 @@ data class ValoresCierreSemana(
 )
 
 /**
- * Resumen de la semana con los valores DEL MODAL. Ya no se cuenta la caja:
- * efectivoContado = efectivoFinal = sobrante + ventas, así [inicioSiguienteSemana] (contado − ahorros)
- * y [com.josliblue.puestito.data.cierreTemporada] dan el mismo fondo que [fondoSiguienteSemana].
+ * Resumen de la sección con los valores DEL MODAL. Ya no se cuenta la caja:
+ * efectivoContado = efectivoFinal = sobrante + ventas, así [inicioSiguienteSeccion] (contado − ahorros)
+ * y [com.josliblue.puestito.data.cierreTemporada] dan el mismo fondo que [fondoSiguienteSeccion].
  */
-fun resumenDesdeModal(seccion: Seccion, v: ValoresCierreSemana, flujoAnterior: Double): ResumenSeccion {
+fun resumenDesdeModal(seccion: Seccion, v: ValoresCierreSeccion, flujoAnterior: Double): ResumenSeccion {
     val efectivoFinal = Dinero.sumar(v.efectivoSobrante, v.ventas)
     val flujo = v.flujoCajaNeto?.let { Dinero.redondear(it) } ?: flujoCajaNeto(flujoAnterior, v.ventas, v.compras)
     return ResumenSeccion(

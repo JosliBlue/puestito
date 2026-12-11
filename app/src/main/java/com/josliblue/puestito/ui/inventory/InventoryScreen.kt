@@ -153,7 +153,7 @@ fun InventoryScreen(
                 Box(Modifier.padding(horizontal = 16.dp)) {
                     TarjetaAccion(
                         titulo = "Nueva compra",
-                        habilitada = uiState.semanaAbierta,
+                        habilitada = uiState.seccionAbierta,
                         onClick = onNuevaCompra,
                         clave = "nueva-compra",
                     )

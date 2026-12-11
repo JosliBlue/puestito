@@ -30,10 +30,10 @@ class CajaCalculosTest {
     }
 
     @Test
-    fun resumen_de_la_semana() {
-        val semana = Seccion(fondoInicial = 500.0, inventarioInicial = 200.0)
+    fun resumen_de_la_seccion() {
+        val seccion = Seccion(fondoInicial = 500.0, inventarioInicial = 200.0)
         val r = calcularResumen(
-            semana, MovimientosSemana(compras = 300.0, ventas = 250.0),
+            seccion, MovimientosSeccion(compras = 300.0, ventas = 250.0),
             efectivoContado = 445.0, ahorros = 100.0, inventarioFinal = 260.0, flujoAnterior = 40.0,
         )
         assertEquals(200.0, r.efectivoSobrante, 0.0)
@@ -43,15 +43,15 @@ class CajaCalculosTest {
     }
 
     @Test
-    fun la_semana_siguiente_parte_de_lo_contado_menos_ahorros() {
+    fun la_seccion_siguiente_parte_de_lo_contado_menos_ahorros() {
         val cerrada = Seccion(numero = 1, resumen = ResumenSeccion(efectivoContado = 445.0, ahorros = 100.0, inventarioFinal = 260.0))
-        val inicio = inicioSiguienteSemana(listOf(cerrada), fondoTemporada = 500.0, inventarioTemporada = 200.0)
-        assertEquals(InicioSemana(2, 345.0, 260.0), inicio)
+        val inicio = inicioSiguienteSeccion(listOf(cerrada), fondoTemporada = 500.0, inventarioTemporada = 200.0)
+        assertEquals(InicioSeccion(2, 345.0, 260.0), inicio)
     }
 
     @Test
-    fun sin_semanas_cerradas_usa_lo_de_la_temporada() {
-        assertEquals(InicioSemana(1, 500.0, 200.0), inicioSiguienteSemana(emptyList(), 500.0, 200.0))
+    fun sin_secciones_cerradas_usa_lo_de_la_temporada() {
+        assertEquals(InicioSeccion(1, 500.0, 200.0), inicioSiguienteSeccion(emptyList(), 500.0, 200.0))
     }
 
     @Test

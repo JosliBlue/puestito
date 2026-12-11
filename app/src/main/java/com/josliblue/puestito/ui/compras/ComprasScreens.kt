@@ -101,7 +101,7 @@ fun NuevaCompraScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 uiState.cargando -> LoadingIndicator(Modifier.align(Alignment.Center))
-                uiState.semana == null -> Text(
+                uiState.seccion == null -> Text(
                     "Para registrar compras o gastos, primero abre una sección en Caja chica.",
                     modifier = Modifier.align(Alignment.Center).padding(32.dp)
                 )
@@ -378,7 +378,7 @@ private fun FormularioGasto(uiState: NuevaCompraUiState, viewModel: NuevaCompraV
     }
 }
 
-/** Compras y gastos de la semana, con totales y anular. Se abre desde "Ver todos" en Inventario. */
+/** Compras y gastos de la sección, con totales y anular. Se abre desde "Ver todos" en Inventario. */
 @Composable
 fun HistorialComprasScreen(
     onVolver: () -> Unit,
@@ -420,7 +420,7 @@ fun HistorialComprasScreen(
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            uiState.semana?.let { "Sección ${it.numero}" } ?: "Sin sección abierta",
+                            uiState.seccion?.let { "Sección ${it.numero}" } ?: "Sin sección abierta",
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(

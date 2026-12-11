@@ -115,7 +115,7 @@ fun NuevaVentaScreen(
     ) {
         when {
             uiState.cargando -> LoadingIndicator(Modifier.align(Alignment.Center))
-            uiState.semana == null -> Text(
+            uiState.seccion == null -> Text(
                 "Para vender, primero abre una sección en Caja chica.",
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,

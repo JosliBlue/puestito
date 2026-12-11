@@ -59,7 +59,7 @@ data class Carrito(
 
 data class SalesUiState(
     val cargando: Boolean = true,
-    val semana: Seccion? = null,
+    val seccion: Seccion? = null,
     val busqueda: String = "",
     /** Productos vendibles y activos que coinciden con la búsqueda. */
     val productos: List<Producto> = emptyList(),
@@ -67,7 +67,7 @@ data class SalesUiState(
     val lineas: List<LineaVenta> = emptyList(),
     val total: Double = 0.0,
     val clientes: List<Cliente> = emptyList(),
-    /** Ventas de la semana abierta, de la más nueva a la más vieja (incluye anuladas). */
+    /** Ventas de la sección abierta, de la más nueva a la más vieja (incluye anuladas). */
     val ventas: List<Transaccion> = emptyList(),
     val totales: TotalesVentas = TotalesVentas(),
     /** Categorías con al menos un producto vendible y activo, ordenadas por nombre. */
@@ -103,9 +103,9 @@ class SalesViewModel(
     private val productos = productoRepository.observarTodos()
     private val categorias = categoriaRepository.observarTodas()
     private val catalogo = combine(productos, categorias) { p, c -> p to c }
-    private val semana = temporadaRepository.observarSeccionAbierta()
+    private val seccion = temporadaRepository.observarSeccionAbierta()
     private val clientes = clienteRepository.observarActivos()
-    private val ventas = semana.flatMapLatest { s ->
+    private val ventas = seccion.flatMapLatest { s ->
         if (s == null) flowOf(emptyList())
         else transaccionRepository.observarDeSeccion(s.id).map { lista ->
             lista.filter { it.tipo == TipoTransaccion.VENTA || it.tipo == TipoTransaccion.ABONO }
@@ -123,7 +123,7 @@ class SalesViewModel(
     /** Fiados pendientes por id (el fiado de una venta tiene el mismo id que la venta). */
     private var fiadosPorId: Map<String, Fiado> = emptyMap()
 
-    private val datos = combine(catalogo, semana, clientes, ventas, fiadoRepository.observarPendientes()) { (p, cats), s, c, v, f ->
+    private val datos = combine(catalogo, seccion, clientes, ventas, fiadoRepository.observarPendientes()) { (p, cats), s, c, v, f ->
         fiadosPorId = f.associateBy { it.id }
         Datos(p, s, c, v, cats, deudaPorCliente(f))
     }
@@ -141,7 +141,7 @@ class SalesViewModel(
         }.sortedBy { it.producto.nombre.lowercase() }
         SalesUiState(
             cargando = false,
-            semana = d.semana,
+            seccion = d.seccion,
             busqueda = texto,
             productos = vendibles
                 .filter { filtro.isEmpty() || it.nombre.paraBuscar().contains(filtro) }
@@ -219,7 +219,7 @@ class SalesViewModel(
      */
     fun cobrar(aunqueFalteStock: Boolean = false) {
         val estado = uiState.value
-        val semana = estado.semana ?: return avisar("Abre una sección en Caja chica para poder vender.")
+        val seccion = estado.seccion ?: return avisar("Abre una sección en Caja chica para poder vender.")
         val lineas = estado.lineas.filter { it.cantidad > 0 }
         if (lineas.isEmpty()) return avisar("Agrega al menos un producto.")
         val car = carrito.value
@@ -235,7 +235,7 @@ class SalesViewModel(
 
         val total = estado.total
         escribir("No se pudo registrar la venta.") {
-            ventaRepository.registrar(semana.temporadaID, semana.id, lineas, car.formaPago, cliente)
+            ventaRepository.registrar(seccion.temporadaID, seccion.id, lineas, car.formaPago, cliente)
         } ?: return
         carrito.value = Carrito()
         busqueda.value = ""
@@ -282,7 +282,7 @@ class SalesViewModel(
 
     private data class Datos(
         val productos: List<Producto>,
-        val semana: Seccion?,
+        val seccion: Seccion?,
         val clientes: List<Cliente>,
         val ventas: List<Transaccion>,
         val categorias: List<Categoria>,

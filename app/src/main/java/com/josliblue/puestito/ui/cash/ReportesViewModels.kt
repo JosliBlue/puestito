@@ -6,12 +6,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.josliblue.puestito.data.CierreTemporada
-import com.josliblue.puestito.data.PuntoSemana
+import com.josliblue.puestito.data.PuntoSeccion
 import com.josliblue.puestito.data.VentaProducto
 import com.josliblue.puestito.data.cierreTemporada
 import com.josliblue.puestito.data.model.Temporada
 import com.josliblue.puestito.data.movimientosDe
-import com.josliblue.puestito.data.puntosSemanas
+import com.josliblue.puestito.data.puntosSecciones
 import com.josliblue.puestito.data.repository.ProductoRepository
 import com.josliblue.puestito.data.repository.TemporadaRepository
 import com.josliblue.puestito.data.repository.TransaccionRepository
@@ -29,14 +29,14 @@ import kotlinx.coroutines.flow.stateIn
 data class ReporteUiState(
     val cargando: Boolean = true,
     val temporada: Temporada? = null,
-    val puntos: List<PuntoSemana> = emptyList(),
+    val puntos: List<PuntoSeccion> = emptyList(),
     /** Para una temporada abierta: el cierre si se terminara ahora. Para una cerrada: lo guardado. */
     val cierre: CierreTemporada? = null,
     val productos: List<VentaProducto> = emptyList(),
 )
 
 /**
- * Reporte de una temporada: ventas por semana, productos más vendidos y margen por producto.
+ * Reporte de una temporada: ventas por sección, productos más vendidos y margen por producto.
  * @param temporadaId null = la temporada abierta.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,17 +57,17 @@ class ReporteViewModel(
             temporadaRepository.observarSecciones(t.id),
             transaccionRepository.observarDeTemporada(t.id),
             productoRepository.observarTodos(),
-        ) { semanas, transacciones, productos ->
-            val abierta = semanas.firstOrNull { it.resumen == null }
+        ) { secciones, transacciones, productos ->
+            val abierta = secciones.firstOrNull { it.resumen == null }
             val movAbierta = movimientosDe(transacciones.filter { it.seccionID == abierta?.id })
-            val calculado = cierreTemporada(semanas)
+            val calculado = cierreTemporada(secciones)
             val fondoFinal = t.fondoFinal
             val inventarioFinal = t.inventarioFinal
             val ganancia = t.ganancia
             ReporteUiState(
                 cargando = false,
                 temporada = t,
-                puntos = puntosSemanas(semanas, abierta, movAbierta),
+                puntos = puntosSecciones(secciones, abierta, movAbierta),
                 cierre = if (fondoFinal != null && inventarioFinal != null && ganancia != null) {
                     CierreTemporada(fondoFinal, t.ahorros ?: calculado?.ahorros ?: 0.0, inventarioFinal, ganancia)
                 } else calculado,

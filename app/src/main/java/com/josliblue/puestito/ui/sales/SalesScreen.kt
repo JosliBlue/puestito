@@ -82,7 +82,7 @@ import com.josliblue.puestito.util.miniaturaCloudinary
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/** Todas las ventas de la semana, con su total y la opción de anular. Se abre desde "Ver todos". */
+/** Todas las ventas de la sección, con su total y la opción de anular. Se abre desde "Ver todos". */
 @Composable
 fun HistorialVentasScreen(
     onVolver: () -> Unit,
@@ -111,8 +111,8 @@ fun HistorialVentasScreen(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 uiState.cargando -> LoadingIndicator(Modifier.align(Alignment.Center))
-                uiState.semana == null -> SinSemana()
-                else -> VentasSemana(uiState, onAnular = { ventaPorAnular = it })
+                uiState.seccion == null -> SinSeccion()
+                else -> VentasSeccion(uiState, onAnular = { ventaPorAnular = it })
             }
         }
     }
@@ -139,7 +139,7 @@ fun HistorialVentasScreen(
 }
 
 @Composable
-private fun SinSemana() {
+private fun SinSeccion() {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
             "Para vender, primero abre una sección en Caja chica.",
@@ -370,7 +370,7 @@ internal fun DialogoNuevoCliente(onCerrar: () -> Unit, onCrear: (String, String,
 }
 
 @Composable
-private fun VentasSemana(uiState: SalesUiState, onAnular: (Transaccion) -> Unit) {
+private fun VentasSeccion(uiState: SalesUiState, onAnular: (Transaccion) -> Unit) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -382,7 +382,7 @@ private fun VentasSemana(uiState: SalesUiState, onAnular: (Transaccion) -> Unit)
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Sección ${uiState.semana?.numero ?: ""}", style = MaterialTheme.typography.labelLarge)
+                    Text("Sección ${uiState.seccion?.numero ?: ""}", style = MaterialTheme.typography.labelLarge)
                     Text(
                         uiState.totales.total.comoMoneda(),
                         style = MaterialTheme.typography.headlineMedium,

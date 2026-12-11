@@ -22,9 +22,9 @@ class ReportesTest {
     ))
 
     @Test
-    fun puntos_con_la_semana_abierta_al_final() {
+    fun puntos_con_la_seccion_abierta_al_final() {
         val abierta = Seccion(id = "s3", numero = 3)
-        val p = puntosSemanas(listOf(s2, s1, abierta), abierta, MovimientosSemana(compras = 50.0, ventas = 120.0))
+        val p = puntosSecciones(listOf(s2, s1, abierta), abierta, MovimientosSeccion(compras = 50.0, ventas = 120.0))
         assertEquals(listOf(1, 2, 3), p.map { it.numero })
         assertEquals(320.0, p[2].flujo, 0.0) // 250 + 120 − 50
         assertEquals(70.0, p[2].neto, 0.0)

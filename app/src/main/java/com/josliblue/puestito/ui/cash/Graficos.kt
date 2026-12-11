@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.gestures.detectTapGestures
-import com.josliblue.puestito.data.GastosDeudasSemana
+import com.josliblue.puestito.data.GastosDeudasSeccion
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.josliblue.puestito.data.PuntoSemana
+import com.josliblue.puestito.data.PuntoSeccion
 import com.josliblue.puestito.util.comoMoneda
 
 /** Colores de los gráficos: ventas y compras/gastos. Los textos usan los colores de texto del tema. */
@@ -61,11 +61,11 @@ private fun Leyenda(color: Color, texto: String) {
 }
 
 /**
- * "Ventas vs. compras y gastos" por semana: dos barras horizontales por semana,
- * con el mismo máximo para todas (así se comparan entre semanas) y el neto a la derecha.
+ * "Ventas vs. compras y gastos" por sección: dos barras horizontales por sección,
+ * con el mismo máximo para todas (así se comparan entre secciones) y el neto a la derecha.
  */
 @Composable
-fun BarrasSemanas(puntos: List<PuntoSemana>, modifier: Modifier = Modifier) {
+fun BarrasSecciones(puntos: List<PuntoSeccion>, modifier: Modifier = Modifier) {
     val maximo = puntos.maxOfOrNull { maxOf(it.ventas, it.compras) }?.takeIf { it > 0 } ?: 1.0
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,11 +123,11 @@ private fun Barra(valor: Double, maximo: Double, color: Color) {
 }
 
 /**
- * Línea del flujo de caja neto acumulado, una marca por semana.
- * El último punto (la semana actual) se resalta; las etiquetas van abajo.
+ * Línea del flujo de caja neto acumulado, una marca por sección.
+ * El último punto (la sección actual) se resalta; las etiquetas van abajo.
  */
 @Composable
-fun GraficoFlujo(puntos: List<PuntoSemana>, modifier: Modifier = Modifier) {
+fun GraficoFlujo(puntos: List<PuntoSeccion>, modifier: Modifier = Modifier) {
     val linea = MaterialTheme.colorScheme.primary
     val base = MaterialTheme.colorScheme.outlineVariant
     val superficie = MaterialTheme.colorScheme.surface
@@ -188,34 +188,34 @@ fun GraficoFlujo(puntos: List<PuntoSemana>, modifier: Modifier = Modifier) {
 }
 
 /**
- * Gastos y deudas por semana: barras verticales agrupadas (dos por semana) sobre un eje Y desde 0.
- * Al tocar una semana se muestra un tooltip con los montos.
+ * Gastos y deudas por sección: barras verticales agrupadas (dos por sección) sobre un eje Y desde 0.
+ * Al tocar una sección se muestra un tooltip con los montos.
  */
 @Composable
-fun BarrasGastosDeudas(semanas: List<GastosDeudasSemana>, modifier: Modifier = Modifier) {
+fun BarrasGastosDeudas(secciones: List<GastosDeudasSeccion>, modifier: Modifier = Modifier) {
     val colorGastos = MaterialTheme.colorScheme.primary
     val colorDeudas = MaterialTheme.colorScheme.tertiary
     val cuadricula = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val eje = MaterialTheme.colorScheme.outlineVariant
-    var elegida by remember(semanas.size) { mutableStateOf<Int?>(null) }
+    var elegida by remember(secciones.size) { mutableStateOf<Int?>(null) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LeyendaCuadro(colorGastos, "Gastos")
             LeyendaCuadro(colorDeudas, "Deudas")
         }
-        if (semanas.isEmpty()) {
+        if (secciones.isEmpty()) {
             Text("Todavía no hay secciones.", style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
-        val maximo = semanas.maxOf { maxOf(it.gastos, it.deudas) }.takeIf { it > 0 } ?: 1.0
+        val maximo = secciones.maxOf { maxOf(it.gastos, it.deudas) }.takeIf { it > 0 } ?: 1.0
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Canvas(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(semanas) {
+                    .pointerInput(secciones) {
                         detectTapGestures { toque ->
-                            val i = (toque.x / (size.width.toFloat() / semanas.size)).toInt().coerceIn(0, semanas.lastIndex)
+                            val i = (toque.x / (size.width.toFloat() / secciones.size)).toInt().coerceIn(0, secciones.lastIndex)
                             elegida = if (elegida == i) null else i
                         }
                     }
@@ -225,12 +225,12 @@ fun BarrasGastosDeudas(semanas: List<GastosDeudasSemana>, modifier: Modifier = M
                     val y = size.height * (1f - k / 4f)
                     drawLine(if (k == 0) eje else cuadricula, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
                 }
-                val columna = size.width / semanas.size
+                val columna = size.width / secciones.size
                 val separacion = 2.dp.toPx()
                 val radio = 4.dp.toPx()
-                // Barras delgadas: como mucho 16dp, al menos 3dp si hay muchas semanas.
+                // Barras delgadas: como mucho 16dp, al menos 3dp si hay muchas secciones.
                 val ancho = ((columna * 0.6f - separacion) / 2f).coerceIn(3.dp.toPx(), 16.dp.toPx())
-                semanas.forEachIndexed { i, s ->
+                secciones.forEachIndexed { i, s ->
                     val centro = columna * i + columna / 2f
                     if (elegida == i) drawRect(cuadricula.copy(alpha = 0.25f), Offset(columna * i, 0f), Size(columna, size.height))
                     listOf(s.gastos to colorGastos, s.deudas to colorDeudas).forEachIndexed { j, (valor, color) ->
@@ -253,8 +253,8 @@ fun BarrasGastosDeudas(semanas: List<GastosDeudasSemana>, modifier: Modifier = M
                 }
             }
             val i = elegida
-            if (i != null && i in semanas.indices) {
-                val s = semanas[i]
+            if (i != null && i in secciones.indices) {
+                val s = secciones[i]
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.inverseSurface,
@@ -269,10 +269,10 @@ fun BarrasGastosDeudas(semanas: List<GastosDeudasSemana>, modifier: Modifier = M
                 }
             }
         }
-        // Etiquetas S1, S2… debajo de cada semana (si son muchas, solo algunas).
-        val cada = ((semanas.size + 11) / 12).coerceAtLeast(1)
+        // Etiquetas S1, S2… debajo de cada sección (si son muchas, solo algunas).
+        val cada = ((secciones.size + 11) / 12).coerceAtLeast(1)
         Row(Modifier.fillMaxWidth()) {
-            semanas.forEachIndexed { i, s ->
+            secciones.forEachIndexed { i, s ->
                 Text(
                     if (i % cada == 0) "S${s.numero}" else "",
                     style = MaterialTheme.typography.labelSmall,

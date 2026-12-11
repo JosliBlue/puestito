@@ -68,7 +68,7 @@ fun ReporteTemporadaScreen(
                     if (uiState.puntos.isNotEmpty()) {
                         item {
                             TarjetaGrafico("Ventas por sección", "Ventas en efectivo y abonos vs. compras y gastos.") {
-                                BarrasSemanas(uiState.puntos)
+                                BarrasSecciones(uiState.puntos)
                             }
                         }
                     }

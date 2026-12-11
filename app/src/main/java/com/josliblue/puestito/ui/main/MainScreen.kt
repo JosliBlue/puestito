@@ -281,7 +281,7 @@ fun MainScreen() {
             pantalla(NUEVA_VENTA_ROUTE, clave = { "nueva-venta" }) {
                 NuevaVentaScreen()
             }
-            pantalla(HISTORIAL_VENTAS_ROUTE, clave = { "ventas-semana" }) {
+            pantalla(HISTORIAL_VENTAS_ROUTE, clave = { "ventas-seccion" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     HistorialVentasScreen(onVolver = { navController.popBackStack() })
                 }
@@ -333,7 +333,7 @@ fun MainScreen() {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     PerfilScreen(
                         onVolver = { navController.popBackStack() },
-                        onVentasSemana = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
+                        onVentasSeccion = { navController.navigate(HISTORIAL_VENTAS_ROUTE) },
                         onReporteTemporada = { navController.navigate(REPORTE_ROUTE) },
                         onTemporadasAnteriores = { navController.navigate(TEMPORADAS_ROUTE) },
                     )

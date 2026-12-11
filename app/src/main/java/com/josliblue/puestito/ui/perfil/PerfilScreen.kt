@@ -57,7 +57,7 @@ import com.josliblue.puestito.ui.common.rememberCuenta
 @Composable
 fun PerfilScreen(
     onVolver: () -> Unit,
-    onVentasSemana: () -> Unit,
+    onVentasSeccion: () -> Unit,
     onReporteTemporada: () -> Unit,
     onTemporadasAnteriores: () -> Unit,
     viewModel: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
@@ -92,7 +92,7 @@ fun PerfilScreen(
             }
 
             item { Seccion("Ventas") }
-            item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la sección", onVentasSemana, clave = "ventas-semana") }
+            item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la sección", onVentasSeccion, clave = "ventas-seccion") }
 
             item { Seccion("Caja chica") }
             item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada, clave = "reporte-temporada") }

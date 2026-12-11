@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Tarjeta grande de acción principal ("Nueva venta", "Nueva compra").
- * Sin semana abierta queda deshabilitada (no responde ni vibra) y lo explica.
+ * Sin sección abierta queda deshabilitada (no responde ni vibra) y lo explica.
  */
 @Composable
 fun TarjetaAccion(

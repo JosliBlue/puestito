@@ -18,7 +18,7 @@ data class Temporada(
     val ganancia: Double? = null,
 )
 
-/** usuarios/{uid}/secciones/{seccionID}. Una sección es una semana. */
+/** usuarios/{uid}/secciones/{seccionID}. Una sección dura normalmente una semana de trabajo. */
 data class Seccion(
     @DocumentId val id: String = "",
     val temporadaID: String = "",
@@ -100,7 +100,7 @@ data class Abono(
     @DocumentId val id: String = "",
     @ServerTimestamp val fecha: Timestamp? = null,
     val valor: Double = 0.0,
-    /** Semana en que entró a caja. */
+    /** Sección en que entró a caja. */
     val seccionID: String = "",
     /** Transacción ABONO de la que salió este abono. */
     val transaccionID: String = "",

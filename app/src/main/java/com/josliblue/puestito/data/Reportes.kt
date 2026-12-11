@@ -11,12 +11,12 @@ import com.josliblue.puestito.util.Dinero
  * Reportes de Caja chica y cierre de temporada. Funciones puras, probadas con JUnit.
  */
 
-/** Una semana en los gráficos: lo que entró, lo que salió y el flujo acumulado. */
-data class PuntoSemana(
+/** Una sección en los gráficos: lo que entró, lo que salió y el flujo acumulado. */
+data class PuntoSeccion(
     val numero: Int,
     val ventas: Double,
     val compras: Double,
-    /** flujoCajaNeto acumulado hasta esta semana. */
+    /** flujoCajaNeto acumulado hasta esta sección. */
     val flujo: Double,
     val enCurso: Boolean,
 ) {
@@ -24,18 +24,18 @@ data class PuntoSemana(
 }
 
 /**
- * Las semanas de la temporada en orden, para los gráficos.
+ * Las secciones de la temporada en orden, para los gráficos.
  * Las cerradas usan su resumen; la abierta, los movimientos en vivo.
  */
-fun puntosSemanas(semanas: List<Seccion>, abierta: Seccion?, movAbierta: MovimientosSemana): List<PuntoSemana> {
-    val cerradas = semanas.filter { it.resumen != null && it.id != abierta?.id }.sortedBy { it.numero }
+fun puntosSecciones(secciones: List<Seccion>, abierta: Seccion?, movAbierta: MovimientosSeccion): List<PuntoSeccion> {
+    val cerradas = secciones.filter { it.resumen != null && it.id != abierta?.id }.sortedBy { it.numero }
     val puntos = cerradas.map {
         val r = it.resumen!!
-        PuntoSemana(it.numero, r.ventas, r.compras, r.flujoCajaNeto, enCurso = false)
+        PuntoSeccion(it.numero, r.ventas, r.compras, r.flujoCajaNeto, enCurso = false)
     }
     if (abierta == null) return puntos
     val flujoPrevio = puntos.lastOrNull()?.flujo ?: 0.0
-    return puntos + PuntoSemana(
+    return puntos + PuntoSeccion(
         numero = abierta.numero,
         ventas = movAbierta.ventas,
         compras = movAbierta.compras,
@@ -52,18 +52,18 @@ fun variacionPorcentual(anterior: Double?, actual: Double): Double? {
 
 /** Lo que se guarda al terminar la temporada. */
 data class CierreTemporada(
-    /** Efectivo que queda en caja: contado − ahorros de la última semana. */
+    /** Efectivo que queda en caja: contado − ahorros de la última sección. */
     val fondoFinal: Double,
-    /** Suma de lo que retiraste como ahorro en todas las semanas. */
+    /** Suma de lo que retiraste como ahorro en todas las secciones. */
     val ahorros: Double,
-    /** Inventario final de la última semana. */
+    /** Inventario final de la última sección. */
     val inventarioFinal: Double,
-    /** Suma de las ganancias de las semanas. */
+    /** Suma de las ganancias de las secciones. */
     val ganancia: Double,
 ) {
     /**
      * Comprobación: fondo final + ahorros + inventario final − (fondo inicial + inventario inicial).
-     * Si la caja cuadró todas las semanas, es igual a la ganancia.
+     * Si la caja cuadró todas las secciones, es igual a la ganancia.
      */
     fun crecimiento(temporada: Temporada): Double =
         Dinero.restar(
@@ -72,9 +72,9 @@ data class CierreTemporada(
         )
 }
 
-/** Calcula el cierre con las semanas cerradas. Null si no hay ninguna cerrada. */
-fun cierreTemporada(semanas: List<Seccion>): CierreTemporada? {
-    val cerradas = semanas.filter { it.resumen != null }.sortedBy { it.numero }
+/** Calcula el cierre con las secciones cerradas. Null si no hay ninguna cerrada. */
+fun cierreTemporada(secciones: List<Seccion>): CierreTemporada? {
+    val cerradas = secciones.filter { it.resumen != null }.sortedBy { it.numero }
     val ultima = cerradas.lastOrNull()?.resumen ?: return null
     return CierreTemporada(
         fondoFinal = Dinero.restar(ultima.efectivoContado, ultima.ahorros),
@@ -84,7 +84,7 @@ fun cierreTemporada(semanas: List<Seccion>): CierreTemporada? {
     )
 }
 
-/** Ventas de un producto en un periodo. */
+/** Ventas de un producto en una temporada. */
 data class VentaProducto(
     val productoId: String,
     val nombre: String,
@@ -119,32 +119,32 @@ fun ventasPorProducto(transacciones: List<Transaccion>, costos: Map<String, Doub
         }
         .sortedWith(compareByDescending<VentaProducto> { it.unidades }.thenByDescending { it.ingresos })
 
-/** Gastos y deudas (fiado) de una semana, para el gráfico de barras de Caja chica. */
-data class GastosDeudasSemana(
+/** Gastos y deudas (fiado) de una sección, para el gráfico de barras de Caja chica. */
+data class GastosDeudasSeccion(
     val numero: Int,
-    /** Compras y gastos de la semana (los mismos del resumen; la abierta, en vivo). */
+    /** Compras y gastos de la sección (los mismos del resumen; la abierta, en vivo). */
     val gastos: Double,
-    /** Total vendido al fiado en la semana (ventas FIADO no anuladas). No cambia con los abonos. */
+    /** Total vendido al fiado en la sección (ventas FIADO no anuladas). No cambia con los abonos. */
     val deudas: Double,
 )
 
 /**
- * Una entrada por semana del periodo, en orden.
- * @param puntos las semanas con sus compras (de [puntosSemanas]).
- * @param semanas las secciones del periodo, para saber el número de cada seccionID.
- * @param transacciones las transacciones del periodo.
+ * Una entrada por sección dla temporada, en orden.
+ * @param puntos las secciones con sus compras (de [puntosSecciones]).
+ * @param secciones las secciones dla temporada, para saber el número de cada seccionID.
+ * @param transacciones las transacciones dla temporada.
  */
-fun gastosYDeudasPorSemana(
-    puntos: List<PuntoSemana>,
-    semanas: List<Seccion>,
+fun gastosYDeudasPorSeccion(
+    puntos: List<PuntoSeccion>,
+    secciones: List<Seccion>,
     transacciones: List<Transaccion>,
-): List<GastosDeudasSemana> {
-    val numeroDe = semanas.associate { it.id to it.numero }
+): List<GastosDeudasSeccion> {
+    val numeroDe = secciones.associate { it.id to it.numero }
     val fiadoPorNumero = transacciones
         .filter { !it.anulada && it.tipo == TipoTransaccion.VENTA && it.formaPago == FormaPago.FIADO }
         .groupBy { numeroDe[it.seccionID] }
         .mapValues { (_, l) -> Dinero.sumar(l.map { it.valor }) }
     return puntos.sortedBy { it.numero }.map { p ->
-        GastosDeudasSemana(p.numero, p.compras, fiadoPorNumero[p.numero] ?: 0.0)
+        GastosDeudasSeccion(p.numero, p.compras, fiadoPorNumero[p.numero] ?: 0.0)
     }
 }

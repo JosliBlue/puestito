@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.josliblue.puestito.data.sobranteAlCambiarCompras
-import com.josliblue.puestito.data.fondoSiguienteSemana
+import com.josliblue.puestito.data.fondoSiguienteSeccion
 import com.josliblue.puestito.data.flujoCajaNeto
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Scaffold
@@ -75,8 +75,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * Caja chica (Fase 6): gráficos de la temporada, la semana abierta
- * y los botones para cerrar la semana o terminar la temporada.
+ * Caja chica (Fase 6): gráficos de la temporada, la sección abierta
+ * y los botones para cerrar la sección o terminar la temporada.
  * Las fórmulas, los reportes y cerrar sesión están en Perfil (la foto de arriba).
  */
 @Composable
@@ -100,9 +100,9 @@ fun PettyCashScreen(
             viewModel.mensajeMostrado()
         }
     }
-    // Vibración de "listo" cuando de verdad se abre o cierra una semana o temporada
+    // Vibración de "listo" cuando de verdad se abre o cierra una sección o temporada
     // (si faltaba un dato, el aviso del snackbar vibra como error).
-    val claveCaja = "${uiState.temporada?.id}|${uiState.semanaAbierta?.id}"
+    val claveCaja = "${uiState.temporada?.id}|${uiState.seccionAbierta?.id}"
     var claveAnterior by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(claveCaja, uiState.cargando) {
         if (uiState.cargando) return@LaunchedEffect
@@ -127,27 +127,27 @@ fun PettyCashScreen(
                 ) {
 
                     val temporada = uiState.temporada
-                    val semana = uiState.semanaAbierta
+                    val seccion = uiState.seccionAbierta
                     if (temporada == null) {
-                        item { SinPeriodo(onIniciar = { dialogoAbrir = true }) }
+                        item { SinTemporada(onIniciar = { dialogoAbrir = true }) }
                         return@LazyColumn
                     }
 
-                    item { TarjetaPeriodo(temporada, uiState) }
+                    item { TarjetaTemporada(temporada, uiState) }
 
                     if (uiState.puntos.isNotEmpty()) {
                         item { CarruselGraficos(uiState) }
                     }
 
-                    if (semana != null) {
-                        item { TarjetaSemanaAbierta(semana, uiState) }
+                    if (seccion != null) {
+                        item { TarjetaSeccionAbierta(seccion, uiState) }
                     }
 
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (semana != null) {
+                            if (seccion != null) {
                                 Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
-                                    Text("Cerrar sección ${semana.numero}")
+                                    Text("Cerrar sección ${seccion.numero}")
                                 }
                             } else {
                                 Button(onClick = { dialogoAbrir = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
@@ -160,7 +160,7 @@ fun PettyCashScreen(
                         }
                     }
 
-                    val cerradas = uiState.semanas.filter { it.resumen != null }
+                    val cerradas = uiState.secciones.filter { it.resumen != null }
                     if (cerradas.isNotEmpty()) {
                         item {
                             Text(
@@ -169,19 +169,19 @@ fun PettyCashScreen(
                                 modifier = Modifier.padding(top = 8.dp)
                             )
                         }
-                        items(cerradas, key = { it.id }) { FilaSemanaCerrada(it) }
+                        items(cerradas, key = { it.id }) { FilaSeccionCerrada(it) }
                     }
                 }
             }
         }
     }
 
-    val semana = uiState.semanaAbierta
+    val seccion = uiState.seccionAbierta
     val temporada = uiState.temporada
     if (dialogoAbrir) {
         if (temporada == null) {
             DialogoAbrir(
-                clave = "periodo",
+                clave = "temporada",
                 titulo = "Iniciar temporada",
                 explicacion = "Al iniciar la temporada se abre también la sección 1.",
                 fondoSugerido = null,
@@ -191,9 +191,9 @@ fun PettyCashScreen(
                 onCerrar = { dialogoAbrir = false },
                 onConfirmar = { f, i -> if (viewModel.abrirTemporada(f, i)) dialogoAbrir = false },
             )
-        } else if (semana == null) {
+        } else if (seccion == null) {
             DialogoAbrir(
-                clave = "semana${uiState.inicio.numero}",
+                clave = "seccion${uiState.inicio.numero}",
                 titulo = "Abrir sección ${uiState.inicio.numero}",
                 explicacion = "Sugerido con el cierre de la sección anterior. Puedes cambiarlo.",
                 fondoSugerido = uiState.inicio.fondoInicial,
@@ -201,37 +201,37 @@ fun PettyCashScreen(
                 notaInventario = "Es el inventario final de la sección anterior.",
                 boton = "Abrir sección",
                 onCerrar = { dialogoAbrir = false },
-                onConfirmar = { f, i -> if (viewModel.abrirSemana(f, i)) dialogoAbrir = false },
+                onConfirmar = { f, i -> if (viewModel.abrirSeccion(f, i)) dialogoAbrir = false },
             )
         } else {
             dialogoAbrir = false
         }
     }
-    if (dialogoCerrar && semana != null) {
-        DialogoCerrarSemana(
-            semana = semana,
+    if (dialogoCerrar && seccion != null) {
+        DialogoCerrarSeccion(
+            seccion = seccion,
             uiState = uiState,
             onCerrar = { dialogoCerrar = false },
             onConfirmar = { compras, sobrante, ventas, flujo, ahorros, inventario ->
-                if (viewModel.cerrarSemana(compras, sobrante, ventas, flujo, ahorros, inventario)) dialogoCerrar = false
+                if (viewModel.cerrarSeccion(compras, sobrante, ventas, flujo, ahorros, inventario)) dialogoCerrar = false
             }
         )
     }
     if (dialogoTerminar && temporada != null) {
-        DialogoCerrarPeriodo(
-            semanaAbierta = semana,
+        DialogoCerrarTemporada(
+            seccionAbierta = seccion,
             cierre = uiState.cierre,
             onCerrar = { dialogoTerminar = false },
             onConfirmar = { fondo, inventario ->
-                if (viewModel.cerrarPeriodo(fondo, inventario)) dialogoTerminar = false
+                if (viewModel.cerrarTemporada(fondo, inventario)) dialogoTerminar = false
             }
         )
     }
 }
 
-/** Sin periodo abierto: solo el botón "Iniciar periodo". */
+/** Sin temporada abierto: solo el botón "Iniciar temporada". */
 @Composable
-private fun SinPeriodo(onIniciar: () -> Unit) {
+private fun SinTemporada(onIniciar: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("No hay ninguna temporada abierta", style = MaterialTheme.typography.titleLarge)
         Text(
@@ -248,9 +248,9 @@ private fun SinPeriodo(onIniciar: () -> Unit) {
     }
 }
 
-/** Los dos valores del periodo: fondo inicial y flujo de caja neto (acumulado, con la semana en curso). */
+/** Los dos valores dla temporada: fondo inicial y flujo de caja neto (acumulado, con la sección en curso). */
 @Composable
-private fun TarjetaPeriodo(temporada: Temporada, uiState: PettyCashUiState) {
+private fun TarjetaTemporada(temporada: Temporada, uiState: PettyCashUiState) {
     val flujo = uiState.puntos.lastOrNull()?.flujo ?: 0.0
     Card(
         Modifier.fillMaxWidth(),
@@ -314,18 +314,18 @@ private fun TarjetaFlujo(uiState: PettyCashUiState, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun TarjetaSemanaAbierta(semana: Seccion, uiState: PettyCashUiState) {
+private fun TarjetaSeccionAbierta(seccion: Seccion, uiState: PettyCashUiState) {
     val mov = uiState.movimientos
-    val sobrante = Dinero.restar(semana.fondoInicial, mov.compras)
+    val sobrante = Dinero.restar(seccion.fondoInicial, mov.compras)
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Sección ${semana.numero}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Abierta desde el ${semana.fechaInicio.corta()}", style = MaterialTheme.typography.bodyMedium)
-            Fila("Fondo inicial", semana.fondoInicial)
-            Fila("Inventario inicial", semana.inventarioInicial)
+            Text("Sección ${seccion.numero}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Abierta desde el ${seccion.fechaInicio.corta()}", style = MaterialTheme.typography.bodyMedium)
+            Fila("Fondo inicial", seccion.fondoInicial)
+            Fila("Inventario inicial", seccion.inventarioInicial)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Fila("Compras y gastos", mov.compras)
             Fila("Efectivo sobrante", sobrante, if (sobrante < 0) MaterialTheme.colorScheme.error else Color.Unspecified)
@@ -342,15 +342,15 @@ private fun TarjetaSemanaAbierta(semana: Seccion, uiState: PettyCashUiState) {
     }
 }
 
-/** Cerrar el periodo: fondo final e inventario final (sugeridos y editables). */
+/** Cerrar la temporada: fondo final e inventario final (sugeridos y editables). */
 @Composable
-private fun DialogoCerrarPeriodo(
-    semanaAbierta: Seccion?,
+private fun DialogoCerrarTemporada(
+    seccionAbierta: Seccion?,
     cierre: CierreTemporada?,
     onCerrar: () -> Unit,
     onConfirmar: (String, String) -> Unit,
 ) {
-    if (semanaAbierta != null || cierre == null) {
+    if (seccionAbierta != null || cierre == null) {
         // No se puede cerrar todavía: vibración de "rechazo".
         val hapticos = rememberHapticos()
         LaunchedEffect(Unit) { hapticos.rechazar() }
@@ -359,7 +359,7 @@ private fun DialogoCerrarPeriodo(
             title = { Text("Cerrar temporada") },
             text = {
                 Text(
-                    if (semanaAbierta != null) "Primero cierra la sección ${semanaAbierta.numero}."
+                    if (seccionAbierta != null) "Primero cierra la sección ${seccionAbierta.numero}."
                     else "Cierra al menos una sección antes de cerrar la temporada."
                 )
             },
@@ -387,7 +387,7 @@ private fun DialogoCerrarPeriodo(
     )
 }
 
-/** Iniciar periodo o abrir semana: fondo inicial e inventario inicial. */
+/** Iniciar temporada o abrir sección: fondo inicial e inventario inicial. */
 @Composable
 private fun DialogoAbrir(
     clave: String,
@@ -418,12 +418,12 @@ private fun DialogoAbrir(
 }
 
 @Composable
-private fun FilaSemanaCerrada(semana: Seccion) {
-    val r = semana.resumen ?: return
+private fun FilaSeccionCerrada(seccion: Seccion) {
+    val r = seccion.resumen ?: return
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
-                "Sección ${semana.numero} · ${semana.fechaInicio.corta()} – ${semana.fechaFin.corta()}",
+                "Sección ${seccion.numero} · ${seccion.fechaInicio.corta()} – ${seccion.fechaFin.corta()}",
                 style = MaterialTheme.typography.titleSmall
             )
             Fila("Ganancia", r.ganancia, if (r.ganancia < 0) MaterialTheme.colorScheme.error else Color.Unspecified)
@@ -433,19 +433,19 @@ private fun FilaSemanaCerrada(semana: Seccion) {
 }
 
 /**
- * Cerrar semana: compras, sobrante, ventas e inventario final vienen sugeridos y se pueden editar;
+ * Cerrar sección: compras, sobrante, ventas e inventario final vienen sugeridos y se pueden editar;
  * el flujo de caja neto se calcula (no editable); ahorros vacío.
  */
 @Composable
-private fun DialogoCerrarSemana(
-    semana: Seccion,
+private fun DialogoCerrarSeccion(
+    seccion: Seccion,
     uiState: PettyCashUiState,
     onCerrar: () -> Unit,
     onConfirmar: (String, String, String, String, String, String) -> Unit,
 ) {
     val mov = uiState.movimientos
     var compras by rememberSaveable { mutableStateOf(mov.compras.aTexto()) }
-    var sobrante by rememberSaveable { mutableStateOf(Dinero.restar(semana.fondoInicial, mov.compras).aTexto()) }
+    var sobrante by rememberSaveable { mutableStateOf(Dinero.restar(seccion.fondoInicial, mov.compras).aTexto()) }
     var sobranteEditado by rememberSaveable { mutableStateOf(false) }
     var ventas by rememberSaveable { mutableStateOf(mov.ventas.aTexto()) }
     var flujo by rememberSaveable { mutableStateOf(flujoCajaNeto(uiState.flujoAnterior, mov.ventas, mov.compras).aTexto()) }
@@ -460,12 +460,12 @@ private fun DialogoCerrarSemana(
 
     AlertDialog(
         onDismissRequest = onCerrar,
-        title = { Text("Cerrar sección ${semana.numero}") },
+        title = { Text("Cerrar sección ${seccion.numero}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CampoMonto("Compras", compras) {
                     compras = it
-                    sobrante = sobranteAlCambiarCompras(semana.fondoInicial, it, sobrante, sobranteEditado)
+                    sobrante = sobranteAlCambiarCompras(seccion.fondoInicial, it, sobrante, sobranteEditado)
                     flujo = flujoAlCambiar(uiState.flujoAnterior, it, ventas, flujo, flujoEditado)
                 }
                 CampoMonto("Efectivo sobrante", sobrante, nota = "Fondo inicial − compras.") { sobrante = it; sobranteEditado = true }
@@ -478,7 +478,7 @@ private fun DialogoCerrarSemana(
                 CampoMonto("Valor de inventario final", inventario, nota = "Calculado con tu stock × costo por unidad.") { inventario = it }
                 if (s != null && v != null && a != null && i != null) {
                     Text(
-                        "La próxima sección empezarías con ${fondoSiguienteSemana(s, v, a).comoMoneda()} de fondo inicial y ${i.comoMoneda()} de inventario inicial.",
+                        "La próxima sección empezarías con ${fondoSiguienteSeccion(s, v, a).comoMoneda()} de fondo inicial y ${i.comoMoneda()} de inventario inicial.",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -525,7 +525,7 @@ internal fun Timestamp?.corta(): String =
     this?.toDate()?.let { SimpleDateFormat("d MMM", Locale.forLanguageTag("es")).format(it) } ?: "hoy"
 
 /**
- * Los tres gráficos del periodo en tarjetas que se deslizan de lado (HorizontalPager nativo),
+ * Los tres gráficos dla temporada en tarjetas que se deslizan de lado (HorizontalPager nativo),
  * con puntitos debajo: ventas vs. compras, gastos y deudas, y flujo de caja neto. Mismo alto.
  */
 @Composable
@@ -544,7 +544,7 @@ private fun CarruselGraficos(uiState: PettyCashUiState) {
                     "Por sección; el neto es ventas − compras y gastos.",
                     Modifier.fillMaxSize()
                 ) {
-                    BarrasSemanas(uiState.puntos, Modifier.verticalScroll(rememberScrollState()))
+                    BarrasSecciones(uiState.puntos, Modifier.verticalScroll(rememberScrollState()))
                 }
                 2 -> TarjetaFlujo(uiState, Modifier.fillMaxSize())
                 else -> TarjetaGrafico(

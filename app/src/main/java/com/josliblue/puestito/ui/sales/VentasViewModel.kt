@@ -36,15 +36,15 @@ private const val TAG = "Ventas"
 
 data class VentasUiState(
     val cargando: Boolean = true,
-    val semana: Seccion? = null,
-    /** Ventas de la semana abierta, de la más nueva a la más vieja (incluye anuladas). */
+    val seccion: Seccion? = null,
+    /** Ventas de la sección abierta, de la más nueva a la más vieja (incluye anuladas). */
     val ventas: List<Transaccion> = emptyList(),
     val totales: TotalesVentas = TotalesVentas(),
     /** Clientes con fiados pendientes, del que más debe al que menos. */
     val deudores: List<Deudor> = emptyList(),
 )
 
-/** Pantalla principal de Ventas: resumen de la semana, últimas ventas y deudores. */
+/** Pantalla principal de Ventas: resumen de la sección, últimas ventas y deudores. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VentasViewModel(
     temporadaRepository: TemporadaRepository,
@@ -82,9 +82,9 @@ class VentasViewModel(
 
     fun mensajeMostrado() { _mensaje.value = null }
 
-    private val semana = temporadaRepository.observarSeccionAbierta()
+    private val seccion = temporadaRepository.observarSeccionAbierta()
 
-    private val ventas = semana.flatMapLatest { s ->
+    private val ventas = seccion.flatMapLatest { s ->
         if (s == null) flowOf(emptyList())
         else transaccionRepository.observarDeSeccion(s.id).map { lista ->
             lista.filter { it.tipo == TipoTransaccion.VENTA || it.tipo == TipoTransaccion.ABONO }
@@ -93,10 +93,10 @@ class VentasViewModel(
     }
 
     val uiState: StateFlow<VentasUiState> =
-        combine(semana, ventas, fiadoRepository.observarPendientes()) { s, v, f ->
+        combine(seccion, ventas, fiadoRepository.observarPendientes()) { s, v, f ->
             VentasUiState(
                 cargando = false,
-                semana = s,
+                seccion = s,
                 ventas = v,
                 totales = totalesVentas(v),
                 deudores = deudores(f),

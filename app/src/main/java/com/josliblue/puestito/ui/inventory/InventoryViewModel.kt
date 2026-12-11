@@ -65,8 +65,8 @@ data class InventoryUiState(
     val gastosRecientes: List<Transaccion> = emptyList(),
     /** Valor de toda la mercadería activa: stock × costo unitario. */
     val valorInventario: Double = 0.0,
-    /** Hay una semana abierta en Caja chica: sin ella no se puede registrar una compra. */
-    val semanaAbierta: Boolean = false,
+    /** Hay una sección abierta en Caja chica: sin ella no se puede registrar una compra. */
+    val seccionAbierta: Boolean = false,
     /** Fila "Productos" de Inventario: los activos en orden alfabético, hasta [MAX_FILA_PRODUCTOS]. */
     val productosFila: List<Producto> = emptyList(),
 )
@@ -76,7 +76,7 @@ private data class Catalogos(
     val categorias: List<Categoria>,
     val tiendas: List<Tienda>,
     val gastos: List<Transaccion>,
-    val semanaAbierta: Boolean,
+    val seccionAbierta: Boolean,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -118,8 +118,8 @@ class InventoryViewModel(
             // El historial no debe frenar la pantalla: arranca vacío.
             transaccionRepository.observarGastosRecientes().onStart { emit(emptyList()) },
             temporadaRepository.observarSeccionAbierta(),
-        ) { categorias, tiendas, gastos, semana ->
-            Catalogos(categorias, tiendas, gastos, semana != null)
+        ) { categorias, tiendas, gastos, seccion ->
+            Catalogos(categorias, tiendas, gastos, seccion != null)
         }
     }
 
@@ -129,7 +129,7 @@ class InventoryViewModel(
         filtro,
         refrescando,
         limite,
-    ) { productos, (categorias, tiendas, gastos, semanaAbierta), f, refrescandoAhora, n ->
+    ) { productos, (categorias, tiendas, gastos, seccionAbierta), f, refrescandoAhora, n ->
         val filtrados = filtrarProductos(productos, f.busqueda.orEmpty(), f.categoriaId, f.mostrarInactivos)
         // Fila de Inventario: solo activos (sin importar "Ver inactivos"), sin tildes ni mayúsculas al ordenar.
         val activos = filtrarProductos(productos, "", TODAS_LAS_CATEGORIAS, mostrarInactivos = false)
@@ -147,7 +147,7 @@ class InventoryViewModel(
             nombresTienda = tiendas.associate { it.id to it.nombre },
             gastosRecientes = gastos,
             valorInventario = valorInventario(productos),
-            semanaAbierta = semanaAbierta,
+            seccionAbierta = seccionAbierta,
             productosFila = activos.take(MAX_FILA_PRODUCTOS),
         )
     }

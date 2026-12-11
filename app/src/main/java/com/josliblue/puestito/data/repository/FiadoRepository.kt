@@ -64,17 +64,17 @@ class FiadoRepository(
 
     /**
      * Registra un pago del cliente, ya repartido entre sus fiados. En una sola escritura:
-     * - un abono en cada fiado (con la semana en que entró la plata);
+     * - un abono en cada fiado (con la sección en que entró la plata);
      * - el saldo de cada fiado BAJA con increment (así dos teléfonos no se pisan) y se marca
      *   PAGADO si, según lo que se conoce, llega a 0;
      * - baja el saldoFiado del cliente;
-     * - una transacción ABONO en la semana, así Caja chica la cuenta como ingreso en efectivo.
+     * - una transacción ABONO en la sección, así Caja chica la cuenta como ingreso en efectivo.
      * @param idAbono id de la transacción (de [nuevoIdAbono]). Los abonos de cada fiado usan el
      * mismo id: si el mismo pago se mandara dos veces, se sobrescriben en vez de duplicarse.
      */
     fun registrarAbono(
         idAbono: String,
-        semana: Seccion,
+        seccion: Seccion,
         cliente: Cliente,
         reparto: List<Pair<Fiado, Double>>,
     ): Task<Void> {
@@ -87,8 +87,8 @@ class FiadoRepository(
         batch.set(
             transaccionRef,
             Transaccion(
-                temporadaID = semana.temporadaID,
-                seccionID = semana.id,
+                temporadaID = seccion.temporadaID,
+                seccionID = seccion.id,
                 tipo = TipoTransaccion.ABONO,
                 descripcion = "Abono de ${cliente.nombreCompleto()}",
                 valor = total,
@@ -100,7 +100,7 @@ class FiadoRepository(
         reparto.forEach { (fiado, valor) ->
             batch.set(
                 r.abonos(fiado.id).document(idAbono),
-                Abono(valor = valor, seccionID = semana.id, transaccionID = transaccionRef.id)
+                Abono(valor = valor, seccionID = seccion.id, transaccionID = transaccionRef.id)
             )
             val cambios = mutableMapOf<String, Any>("saldo" to FieldValue.increment(-valor))
             if (despuesDeAbonar(fiado, valor).second == EstadoFiado.PAGADO) cambios["estado"] = EstadoFiado.PAGADO.name

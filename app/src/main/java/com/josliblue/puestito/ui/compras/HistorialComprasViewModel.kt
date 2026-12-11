@@ -29,8 +29,8 @@ import kotlinx.coroutines.flow.stateIn
 
 data class HistorialComprasUiState(
     val cargando: Boolean = true,
-    val semana: Seccion? = null,
-    /** Compras y gastos de la semana, del más nuevo al más viejo (incluye anulados). */
+    val seccion: Seccion? = null,
+    /** Compras y gastos de la sección, del más nuevo al más viejo (incluye anulados). */
     val movimientos: List<Transaccion> = emptyList(),
 ) {
     private val validos get() = movimientos.filter { !it.anulada }
@@ -51,8 +51,8 @@ class HistorialComprasViewModel(
 
     private var productosPorId: Map<String, Producto> = emptyMap()
 
-    private val semana = temporadaRepository.observarSeccionAbierta()
-    private val movimientos = semana.flatMapLatest { s ->
+    private val seccion = temporadaRepository.observarSeccionAbierta()
+    private val movimientos = seccion.flatMapLatest { s ->
         if (s == null) flowOf(emptyList())
         else transaccionRepository.observarDeSeccion(s.id).map { lista ->
             lista.filter { it.tipo == TipoTransaccion.COMPRA || it.tipo == TipoTransaccion.GASTO }
@@ -61,9 +61,9 @@ class HistorialComprasViewModel(
     }
 
     val uiState: StateFlow<HistorialComprasUiState> =
-        combine(semana, movimientos, productoRepository.observarTodos()) { s, m, p ->
+        combine(seccion, movimientos, productoRepository.observarTodos()) { s, m, p ->
             productosPorId = p.associateBy { it.id }
-            HistorialComprasUiState(cargando = false, semana = s, movimientos = m)
+            HistorialComprasUiState(cargando = false, seccion = s, movimientos = m)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistorialComprasUiState())
 
     fun anular(t: Transaccion) {

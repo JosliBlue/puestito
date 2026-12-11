@@ -91,7 +91,7 @@ data class ClienteUiState(
     val cargando: Boolean = false,
     val form: FormCliente = FormCliente(),
     val cliente: Cliente? = null,
-    val semana: Seccion? = null,
+    val seccion: Seccion? = null,
     val filtro: FiltroFiados = FiltroFiados.PENDIENTES,
     /** Fiados del cliente según el filtro, del más nuevo al más viejo. */
     val fiados: List<Fiado> = emptyList(),
@@ -136,7 +136,7 @@ class ClienteViewModel(
     private val cliente = if (esNuevo) flowOf(null) else clienteRepository.observar(clienteId)
     private val todosLosFiados = if (esNuevo) flowOf(emptyList()) else fiadoRepository.observarDeCliente(clienteId)
     private val abonos = abierto.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else fiadoRepository.observarAbonos(id) }
-    private val semana = temporadaRepository.observarSeccionAbierta()
+    private val seccion = temporadaRepository.observarSeccionAbierta()
 
     /** Fiados completos (sin filtrar), para repartir abonos. */
     private var fiadosActuales: List<Fiado> = emptyList()
@@ -167,7 +167,7 @@ class ClienteViewModel(
         }
     }
 
-    private val datos = combine(cliente, todosLosFiados, semana, abonos) { c, f, s, a -> Datos(c, f, s, a) }
+    private val datos = combine(cliente, todosLosFiados, seccion, abonos) { c, f, s, a -> Datos(c, f, s, a) }
     private val datosYRegistrando = combine(datos, registrando) { d, r -> d to r }
 
     val uiState: StateFlow<ClienteUiState> = combine(datosYRegistrando, form, filtro, abierto, listo) { (d, reg), f, fil, ab, ok ->
@@ -177,7 +177,7 @@ class ClienteViewModel(
             cargando = !esNuevo && d.cliente == null,
             form = f,
             cliente = d.cliente,
-            semana = d.semana,
+            seccion = d.seccion,
             filtro = fil,
             fiados = d.fiados.filter {
                 when (fil) {
@@ -236,7 +236,7 @@ class ClienteViewModel(
         if (registrando.value) return false
         val id = idAbono ?: return false
         val estado = uiState.value
-        val semana = estado.semana ?: return falso("Abre una sección en Caja chica para cobrar abonos.")
+        val seccion = estado.seccion ?: return falso("Abre una sección en Caja chica para cobrar abonos.")
         val c = estado.cliente ?: return false
         val monto = Dinero.parsear(montoTexto)
         if (monto == null || monto <= 0) return falso("Revisa el monto.")
@@ -244,7 +244,7 @@ class ClienteViewModel(
         val reparto = repartirAbono(fiadosActuales, monto)
         if (reparto.isEmpty()) return falso("No tiene fiados pendientes.")
         registrando.value = true
-        val armado = escribir("No se pudo registrar el abono.") { fiadoRepository.registrarAbono(id, semana, c, reparto) }
+        val armado = escribir("No se pudo registrar el abono.") { fiadoRepository.registrarAbono(id, seccion, c, reparto) }
         registrando.value = false
         armado ?: return false
         idAbono = null
@@ -267,7 +267,7 @@ class ClienteViewModel(
     private fun avisar(texto: String) { _mensaje.value = texto }
     private fun falso(texto: String): Boolean { avisar(texto); return false }
 
-    private data class Datos(val cliente: Cliente?, val fiados: List<Fiado>, val semana: Seccion?, val abonos: List<Abono>)
+    private data class Datos(val cliente: Cliente?, val fiados: List<Fiado>, val seccion: Seccion?, val abonos: List<Abono>)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {

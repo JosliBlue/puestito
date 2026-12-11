@@ -11,7 +11,7 @@ class Hapticos(private val v: Vibracion) {
     /** Pulsación larga: quitar del carrito, eliminar o anular. */
     fun largo() = v.largo()
 
-    /** Acción completada: vender, guardar, cerrar semana… */
+    /** Acción completada: vender, guardar, cerrar sección… */
     fun confirmar() = v.confirmar()
 
     /** Algo no se pudo hacer o falta algo. */
@@ -22,7 +22,7 @@ class Hapticos(private val v: Vibracion) {
 
     /**
      * Vibra según el aviso del snackbar: "registrado/anulado/guardado" → confirmar();
-     * cualquier otro aviso ("No se pudo…", "Revisa…", "Escribe…", "Abre una semana…") → rechazar().
+     * cualquier otro aviso ("No se pudo…", "Revisa…", "Escribe…", "Abre una sección…") → rechazar().
      */
     fun segunMensaje(texto: String) {
         if (esMensajeDeExito(texto)) confirmar() else rechazar()
