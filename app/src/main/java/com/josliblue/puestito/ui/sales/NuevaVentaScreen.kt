@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.sales
 
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material.icons.filled.Person
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -92,7 +94,8 @@ fun NuevaVentaScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var hojaFiar by rememberSaveable { mutableStateOf(false) }
+    // Hoja "¿A nombre de quién?": null = cerrada; EFECTIVO al vender, FIADO al fiar.
+    var hojaCliente by rememberSaveable { mutableStateOf<FormaPago?>(null) }
     val hapticos = rememberHapticos()
 
     LaunchedEffect(mensaje) {
@@ -159,7 +162,7 @@ fun NuevaVentaScreen(
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         // La vibración de "listo" llega con el aviso "Venta registrada" (o la de error si falla).
-                        onClick = { viewModel.cobrarCon(FormaPago.EFECTIVO) },
+                        onClick = { hojaCliente = FormaPago.EFECTIVO },
                         enabled = hayAlgo,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.expresivo(enabled = hayAlgo).then(Modifier.weight(1f).fillMaxHeight())
@@ -170,7 +173,7 @@ fun NuevaVentaScreen(
                         }
                     }
                     FilledTonalButton(
-                        onClick = { hojaFiar = true },
+                        onClick = { hojaCliente = FormaPago.FIADO },
                         enabled = hayAlgo,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.expresivo(enabled = hayAlgo).then(Modifier.weight(1f).fillMaxHeight())
@@ -186,15 +189,18 @@ fun NuevaVentaScreen(
         SnackbarHost(snackbar, Modifier.align(Alignment.TopCenter))
     }
 
-    if (hojaFiar && uiState.lineas.isNotEmpty()) {
-        HojaFiar(
+    val modo = hojaCliente
+    if (modo != null && uiState.lineas.isNotEmpty()) {
+        HojaCliente(
+            modo = modo,
             uiState = uiState,
-            onElegir = { id -> viewModel.cobrarCon(FormaPago.FIADO, id); hojaFiar = false },
+            // "" = consumidor final (solo al vender en efectivo).
+            onElegir = { id -> viewModel.cobrarCon(modo, id); hojaCliente = null },
             onNuevo = { n, a, t ->
-                viewModel.crearCliente(n, a, t)?.let { id -> viewModel.cobrarCon(FormaPago.FIADO, id) }
-                hojaFiar = false
+                viewModel.crearCliente(n, a, t)?.let { id -> viewModel.cobrarCon(modo, id) }
+                hojaCliente = null
             },
-            onCerrar = { hojaFiar = false },
+            onCerrar = { hojaCliente = null },
         )
     }
 
@@ -366,9 +372,14 @@ private fun CeldaProducto(
     }
 }
 
-/** Elegir a quién se le fía: un cliente de la lista o uno nuevo. Al elegirlo, la venta se registra. */
+/**
+ * A nombre de quién va la venta. Al elegir, la venta se registra.
+ * - Vender ([FormaPago.EFECTIVO]): "Consumidor final" (sin cliente), un cliente de la lista o uno nuevo.
+ * - Fiar ([FormaPago.FIADO]): el cliente es obligatorio (sin "Consumidor final").
+ */
 @Composable
-private fun HojaFiar(
+private fun HojaCliente(
+    modo: FormaPago,
     uiState: SalesUiState,
     onElegir: (String) -> Unit,
     onNuevo: (String, String, String) -> Unit,
@@ -377,7 +388,10 @@ private fun HojaFiar(
     var dialogoNuevo by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onCerrar) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Text("¿A quién le fías?", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                if (modo == FormaPago.FIADO) "¿A quién le fías?" else "¿A nombre de quién?",
+                style = MaterialTheme.typography.headlineSmall
+            )
             Text(
                 "${uiState.unidadesEnCarrito} unidades · ${uiState.total.comoMoneda()}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -390,6 +404,17 @@ private fun HojaFiar(
             }
         }
         LazyColumn(Modifier.fillMaxWidth()) {
+            if (modo == FormaPago.EFECTIVO) {
+                item(key = "consumidor_final") {
+                    ListItem(
+                        headlineContent = { Text("Consumidor final", fontWeight = FontWeight.Bold) },
+                        supportingContent = { Text("Venta sin cliente") },
+                        leadingContent = { Icon(Icons.Filled.Person, contentDescription = null) },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier.clickable { onElegir("") }
+                    )
+                }
+            }
             items(uiState.clientes.sortedBy { it.nombreCompleto().lowercase() }, key = { it.id }) { c ->
                 ListItem(
                     headlineContent = { Text(c.nombreCompleto()) },
