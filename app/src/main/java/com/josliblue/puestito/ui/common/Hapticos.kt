@@ -1,28 +1,24 @@
 package com.josliblue.puestito.ui.common
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * Vibraciones que avisan el RESULTADO de una acción (listo, error, mantener presionado, recargar).
  * La vibración al tocar cualquier elemento la ponen IndicacionExpressive y Modifier.expresivo().
- * Android solo vibra si el teléfono tiene activada la "vibración al tocar".
+ * Usa Vibracion (fuerza ajustable en Vibracion.kt). Si la "vibración al tocar" del teléfono está apagada, no vibra.
  */
-class Hapticos(private val h: HapticFeedback) {
+class Hapticos(private val v: Vibracion) {
     /** Pulsación larga: quitar del carrito, eliminar o anular. */
-    fun largo() = h.performHapticFeedback(HapticFeedbackType.LongPress)
+    fun largo() = v.largo()
 
     /** Acción completada: vender, guardar, cerrar semana… */
-    fun confirmar() = h.performHapticFeedback(HapticFeedbackType.Confirm)
+    fun confirmar() = v.confirmar()
 
     /** Algo no se pudo hacer o falta algo. */
-    fun rechazar() = h.performHapticFeedback(HapticFeedbackType.Reject)
+    fun rechazar() = v.rechazar()
 
     /** El gesto de deslizar para recargar pasó el umbral. */
-    fun umbral() = h.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+    fun umbral() = v.umbral()
 
     /**
      * Vibra según el aviso del snackbar: "registrado/anulado/guardado" → confirmar();
@@ -40,7 +36,4 @@ fun esMensajeDeExito(texto: String): Boolean {
 }
 
 @Composable
-fun rememberHapticos(): Hapticos {
-    val h = LocalHapticFeedback.current
-    return remember(h) { Hapticos(h) }
-}
+fun rememberHapticos(): Hapticos = Hapticos(rememberVibracion())

@@ -12,7 +12,6 @@ import androidx.compose.material3.ripple
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
@@ -22,7 +21,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 /** Escala al presionar (0.96) y resorte de vuelta, parecido al "fast spatial" de Material 3 Expressive. */
@@ -33,7 +32,7 @@ private val Resorte = spring<Float>(dampingRatio = 0.6f, stiffness = 800f)
 private const val ESPERA_TOQUE_MS = 100L
 
 /**
- * Base común: vibra (ContextClick) al presionar y dibuja el contenido escalado mientras está presionado.
+ * Base común: vibra (Vibracion.toque) al presionar y dibuja el contenido escalado mientras está presionado.
  */
 private abstract class PresionNodeBase(var escalar: Boolean) :
     DelegatingNode(), DrawModifierNode, CompositionLocalConsumerModifierNode {
@@ -42,7 +41,7 @@ private abstract class PresionNodeBase(var escalar: Boolean) :
 
     fun presionar() {
         if (!isAttached) return
-        currentValueOf(LocalHapticFeedback).performHapticFeedback(HapticFeedbackType.ContextClick)
+        Vibracion.de(currentValueOf(LocalContext)).toque()
         if (escalar) coroutineScope.launch { escala.animateTo(ESCALA_PRESIONADO, Resorte) }
     }
 
