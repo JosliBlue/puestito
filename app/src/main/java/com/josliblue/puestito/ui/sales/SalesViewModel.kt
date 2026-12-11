@@ -1,5 +1,8 @@
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.util.Dinero
+import com.josliblue.puestito.data.pagado
+import com.josliblue.puestito.data.deudaPorCliente
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -71,6 +74,8 @@ data class SalesUiState(
     val categorias: List<Categoria> = emptyList(),
     /** Categoría elegida en Nueva venta; "" = todas. */
     val categoriaId: String = "",
+    /** clienteId → lo que debe, calculado desde sus fiados (no desde saldoFiado). */
+    val deudas: Map<String, Double> = emptyMap(),
 ) {
     val unidadesEnCarrito: Int get() = lineas.sumOf { it.cantidad }
 }
@@ -120,7 +125,7 @@ class SalesViewModel(
 
     private val datos = combine(catalogo, semana, clientes, ventas, fiadoRepository.observarPendientes()) { (p, cats), s, c, v, f ->
         fiadosPorId = f.associateBy { it.id }
-        Datos(p, s, c, v, cats)
+        Datos(p, s, c, v, cats, deudaPorCliente(f))
     }
 
     val uiState: StateFlow<SalesUiState> = combine(datos, busqueda, carrito, categoria) { d, texto, car, catElegida ->
@@ -150,6 +155,7 @@ class SalesViewModel(
             totales = totalesVentas(d.ventas),
             categorias = categoriasVisibles,
             categoriaId = cat,
+            deudas = d.deudas,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SalesUiState())
 
@@ -246,11 +252,12 @@ class SalesViewModel(
         if (venta.anulada) return
         if (venta.formaPago == FormaPago.FIADO) {
             val f = fiadosPorId[venta.id]
-            if (f == null || f.saldo < venta.valor - 0.004) {
+            // Solo se anula si no tiene abonos: su saldo sigue siendo el valor completo.
+            if (f == null || f.pagado || Dinero.restar(venta.valor, f.saldo) >= Dinero.CENTAVO_MEDIO) {
                 return avisar("Esta venta fiada ya tiene abonos o ya está pagada; no se puede anular.")
             }
         }
-        escribir("No se pudo anular la venta.") { ventaRepository.anular(venta, productosPorId) } ?: return
+        escribir("No se pudo anular la venta.") { ventaRepository.anular(venta, productosPorId, fiadosPorId[venta.id]?.saldo ?: venta.valor) } ?: return
         avisar("Venta anulada. El stock se devolvió.")
     }
 
@@ -279,6 +286,7 @@ class SalesViewModel(
         val clientes: List<Cliente>,
         val ventas: List<Transaccion>,
         val categorias: List<Categoria>,
+        val deudas: Map<String, Double>,
     )
 
     companion object {

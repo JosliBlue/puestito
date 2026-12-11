@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.util.Dinero
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material.icons.filled.Person
 import com.josliblue.puestito.ui.common.expresivo
@@ -416,10 +417,11 @@ private fun HojaCliente(
                 }
             }
             items(uiState.clientes.sortedBy { it.nombreCompleto().lowercase() }, key = { it.id }) { c ->
+                val deuda = uiState.deudas[c.id] ?: 0.0
                 ListItem(
                     headlineContent = { Text(c.nombreCompleto()) },
-                    supportingContent = if (c.saldoFiado > 0) {
-                        { Text("Debe ${c.saldoFiado.comoMoneda()}") }
+                    supportingContent = if (!Dinero.esCero(deuda)) {
+                        { Text("Debe ${deuda.comoMoneda()}") }
                     } else null,
                     modifier = Modifier.clickable { onElegir(c.id) }
                 )

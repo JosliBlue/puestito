@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.util.Dinero
 import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.material3.ButtonDefaults
@@ -317,7 +318,8 @@ private fun HojaCobro(uiState: SalesUiState, viewModel: SalesViewModel, onCerrar
             Selector(
                 etiqueta = if (car.formaPago == FormaPago.FIADO) "Cliente (obligatorio)" else "Cliente (opcional)",
                 opciones = listOf(Opcion("", "Sin cliente")) + uiState.clientes.map {
-                    Opcion(it.id, it.nombreCompleto() + if (it.saldoFiado > 0) " · debe ${it.saldoFiado.comoMoneda()}" else "")
+                    val deuda = uiState.deudas[it.id] ?: 0.0
+                    Opcion(it.id, it.nombreCompleto() + if (!Dinero.esCero(deuda)) " · debe ${deuda.comoMoneda()}" else "")
                 },
                 seleccionado = car.clienteId,
                 onSeleccionar = viewModel::elegirCliente,

@@ -1,5 +1,6 @@
 package com.josliblue.puestito.data
 
+import com.google.firebase.firestore.MetadataChanges
 import java.util.concurrent.Executors
 import java.util.concurrent.Executor
 import android.util.Log
@@ -43,6 +44,30 @@ fun <T : Any> observarLista(clase: Class<T>, consulta: () -> Query): Flow<List<T
             return@addSnapshotListener
         }
         if (snapshot != null) trySend(snapshot.toObjects(clase))
+    }
+    awaitClose { registro.remove() }
+}
+
+/**
+ * Como [observarLista], pero dice si la lista vino del servidor (true) o solo de la caché (false).
+ * Sirve para decisiones que no se pueden tomar con datos posiblemente incompletos,
+ * como corregir un saldo guardado.
+ */
+fun <T : Any> observarListaConOrigen(clase: Class<T>, consulta: () -> Query): Flow<Pair<List<T>, Boolean>> = callbackFlow {
+    val query = try {
+        consulta()
+    } catch (e: IllegalStateException) {
+        Log.w(TAG, "No se pudo armar la consulta de ${clase.simpleName}", e)
+        close()
+        return@callbackFlow
+    }
+    val registro = query.addSnapshotListener(hiloFirestore, MetadataChanges.INCLUDE) { snapshot, error ->
+        if (error != null) {
+            Log.w(TAG, "Error escuchando ${clase.simpleName}", error)
+            close()
+            return@addSnapshotListener
+        }
+        if (snapshot != null) trySend(snapshot.toObjects(clase) to !snapshot.metadata.isFromCache)
     }
     awaitClose { registro.remove() }
 }

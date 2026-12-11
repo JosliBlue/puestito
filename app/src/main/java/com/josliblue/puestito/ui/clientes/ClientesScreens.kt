@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.clientes
 
+import com.josliblue.puestito.util.Dinero
+import com.josliblue.puestito.data.pagado
 import com.josliblue.puestito.ui.common.expandirDesde
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
@@ -62,7 +64,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.Timestamp
 import com.josliblue.puestito.data.model.Abono
 import com.josliblue.puestito.data.model.Cliente
-import com.josliblue.puestito.data.model.EstadoFiado
 import com.josliblue.puestito.data.model.Fiado
 import com.josliblue.puestito.data.repository.nombreCompleto
 import com.josliblue.puestito.util.comoMoneda
@@ -197,7 +198,7 @@ fun ClienteScreen(
         ) {
             val conFiados = !uiState.esNuevo && !soloDatos
             if (conFiados) {
-                item { TarjetaSaldo(uiState, onAbonar = { dialogoAbono = true }) }
+                item { TarjetaSaldo(uiState, onAbonar = { viewModel.prepararAbono(); dialogoAbono = true }) }
             }
             item { FormularioCliente(uiState.form, viewModel::cambiarForm, viewModel::guardar, uiState.esNuevo) }
 
@@ -247,6 +248,7 @@ fun ClienteScreen(
     if (dialogoAbono) {
         DialogoAbono(
             saldo = uiState.saldo,
+            registrando = uiState.registrando,
             vistaPrevia = viewModel::vistaPreviaAbono,
             onCerrar = { dialogoAbono = false },
             onConfirmar = { monto -> if (viewModel.registrarAbono(monto)) dialogoAbono = false },
@@ -256,7 +258,7 @@ fun ClienteScreen(
 
 @Composable
 private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
-    val debe = uiState.saldo > 0.004
+    val debe = !Dinero.esCero(uiState.saldo) && uiState.saldo > 0
     Card(
         Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -266,6 +268,9 @@ private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
         Column(Modifier.padding(16.dp)) {
             Text(if (debe) "Debe" else "Está al día", style = MaterialTheme.typography.labelLarge)
             Text(uiState.saldo.comoMoneda(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            if (!Dinero.esCero(uiState.aFavor)) {
+                Text("Saldo a favor ${uiState.aFavor.comoMoneda()}", style = MaterialTheme.typography.bodyMedium)
+            }
             if (debe) {
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(enabled = uiState.semana != null).then(Modifier.fillMaxWidth())) {
@@ -306,7 +311,7 @@ private fun FormularioCliente(form: FormCliente, onCambio: (FormCliente) -> Unit
 private fun TarjetaFiado(fiado: Fiado, abierto: Boolean, abonos: List<Abono>, onClick: () -> Unit) {
     val (estado, color) = when {
         fiado.anulado -> "Anulado" to MaterialTheme.colorScheme.onSurfaceVariant
-        fiado.estado == EstadoFiado.PAGADO -> "Pagado" to MaterialTheme.colorScheme.primary
+        fiado.pagado -> "Pagado" to MaterialTheme.colorScheme.primary
         else -> "Pendiente" to MaterialTheme.colorScheme.error
     }
     Card(onClick = onClick, modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
@@ -344,6 +349,7 @@ private fun TarjetaFiado(fiado: Fiado, abierto: Boolean, abonos: List<Abono>, on
 @Composable
 private fun DialogoAbono(
     saldo: Double,
+    registrando: Boolean,
     vistaPrevia: (String) -> List<Pair<Fiado, Double>>,
     onCerrar: () -> Unit,
     onConfirmar: (String) -> Unit,
@@ -374,7 +380,7 @@ private fun DialogoAbono(
                 Text("Entra como ingreso en efectivo de la semana abierta.", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Registrar") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, enabled = !registrando, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Registrar") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }

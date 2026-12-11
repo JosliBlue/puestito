@@ -81,10 +81,12 @@ class VentaRepository(
 
     /**
      * Anula una venta: la marca como anulada y devuelve el stock.
-     * Si era FIADO, anula el fiado y baja el saldo del cliente.
+     * Si era FIADO, anula el fiado y baja su saldo y el del cliente en lo que quedaba pendiente
+     * (con increment, así no pisa lo que haga otro teléfono).
      * @param productos los productos actuales; los que ya no existen o no llevan stock se saltan.
+     * @param saldoFiado saldo conocido del fiado (hoy solo se anula sin abonos, así que = valor).
      */
-    fun anular(venta: Transaccion, productos: Map<String, Producto>): Task<Void> {
+    fun anular(venta: Transaccion, productos: Map<String, Producto>, saldoFiado: Double = venta.valor): Task<Void> {
         val r = rutas()
         val batch = firestore.batch()
         batch.update(r.transacciones().document(venta.id), "anulada", true)
@@ -98,9 +100,8 @@ class VentaRepository(
 
         val clienteId = venta.clienteID
         if (venta.formaPago == FormaPago.FIADO && clienteId != null) {
-            // En la Fase 5, con abonos, aquí habrá que restar solo el saldo pendiente.
-            batch.update(r.fiados().document(venta.id), mapOf("anulado" to true, "saldo" to 0.0))
-            batch.update(r.clientes().document(clienteId), "saldoFiado", FieldValue.increment(-venta.valor))
+            batch.update(r.fiados().document(venta.id), mapOf("anulado" to true, "saldo" to FieldValue.increment(-saldoFiado)))
+            batch.update(r.clientes().document(clienteId), "saldoFiado", FieldValue.increment(-saldoFiado))
         }
         return batch.commit()
     }

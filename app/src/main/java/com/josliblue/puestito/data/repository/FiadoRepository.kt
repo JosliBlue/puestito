@@ -1,5 +1,6 @@
 package com.josliblue.puestito.data.repository
 
+import com.josliblue.puestito.data.observarListaConOrigen
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -30,6 +31,26 @@ class FiadoRepository(
             rutas().fiados().whereEqualTo("estado", EstadoFiado.PENDIENTE.name)
         }
 
+    /** Como [observarPendientes], diciendo si la lista ya vino del servidor (ver [observarListaConOrigen]). */
+    fun observarPendientesConOrigen(): Flow<Pair<List<Fiado>, Boolean>> =
+        observarListaConOrigen(Fiado::class.java) {
+            rutas().fiados().whereEqualTo("estado", EstadoFiado.PENDIENTE.name)
+        }
+
+    /** Como [observarDeCliente], diciendo si la lista ya vino del servidor. */
+    fun observarDeClienteConOrigen(clienteId: String): Flow<Pair<List<Fiado>, Boolean>> =
+        observarListaConOrigen(Fiado::class.java) { rutas().fiados().whereEqualTo("clienteID", clienteId) }
+
+    /** Un id nuevo para la transacción ABONO (se pide al abrir el diálogo; ver [registrarAbono]). */
+    fun nuevoIdAbono(): String = rutas().transacciones().document().id
+
+    /**
+     * Pone el saldoFiado del cliente en el valor exacto (la deuda calculada desde sus fiados).
+     * Es update (no set): si el cliente no existe, no crea un documento a medias.
+     */
+    fun corregirSaldoCliente(clienteId: String, valor: Double): Task<Void> =
+        rutas().clientes().document(clienteId).update("saldoFiado", Dinero.redondear(valor))
+
     /** Todos los fiados de un cliente, del más nuevo al más viejo (sin índice compuesto). */
     fun observarDeCliente(clienteId: String): Flow<List<Fiado>> =
         observarLista(Fiado::class.java) {
@@ -44,11 +65,15 @@ class FiadoRepository(
     /**
      * Registra un pago del cliente, ya repartido entre sus fiados. En una sola escritura:
      * - un abono en cada fiado (con la semana en que entró la plata);
-     * - el nuevo saldo de cada fiado, y PAGADO si llegó a 0;
+     * - el saldo de cada fiado BAJA con increment (así dos teléfonos no se pisan) y se marca
+     *   PAGADO si, según lo que se conoce, llega a 0;
      * - baja el saldoFiado del cliente;
      * - una transacción ABONO en la semana, así Caja chica la cuenta como ingreso en efectivo.
+     * @param idAbono id de la transacción (de [nuevoIdAbono]). Los abonos de cada fiado usan el
+     * mismo id: si el mismo pago se mandara dos veces, se sobrescriben en vez de duplicarse.
      */
     fun registrarAbono(
+        idAbono: String,
         semana: Seccion,
         cliente: Cliente,
         reparto: List<Pair<Fiado, Double>>,
@@ -56,7 +81,7 @@ class FiadoRepository(
         require(reparto.isNotEmpty()) { "No hay nada que abonar" }
         val r = rutas()
         val total = Dinero.sumar(reparto.map { it.second })
-        val transaccionRef = r.transacciones().document()
+        val transaccionRef = r.transacciones().document(idAbono)
         val batch = firestore.batch()
 
         batch.set(
@@ -74,11 +99,12 @@ class FiadoRepository(
         )
         reparto.forEach { (fiado, valor) ->
             batch.set(
-                r.abonos(fiado.id).document(),
+                r.abonos(fiado.id).document(idAbono),
                 Abono(valor = valor, seccionID = semana.id, transaccionID = transaccionRef.id)
             )
-            val (saldo, estado) = despuesDeAbonar(fiado, valor)
-            batch.update(r.fiados().document(fiado.id), mapOf("saldo" to saldo, "estado" to estado.name))
+            val cambios = mutableMapOf<String, Any>("saldo" to FieldValue.increment(-valor))
+            if (despuesDeAbonar(fiado, valor).second == EstadoFiado.PAGADO) cambios["estado"] = EstadoFiado.PAGADO.name
+            batch.update(r.fiados().document(fiado.id), cambios)
         }
         batch.update(r.clientes().document(cliente.id), "saldoFiado", FieldValue.increment(-total))
         return batch.commit()

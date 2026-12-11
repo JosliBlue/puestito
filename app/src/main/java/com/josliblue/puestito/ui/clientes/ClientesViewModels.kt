@@ -1,5 +1,10 @@
 package com.josliblue.puestito.ui.clientes
 
+import com.josliblue.puestito.data.pagado
+import com.josliblue.puestito.data.pendiente
+import com.josliblue.puestito.data.saldosACorregir
+import com.josliblue.puestito.data.saldoAFavor
+import com.josliblue.puestito.data.deudaCalculada
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -11,7 +16,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.android.gms.tasks.Task
 import com.josliblue.puestito.data.model.Abono
 import com.josliblue.puestito.data.model.Cliente
-import com.josliblue.puestito.data.model.EstadoFiado
 import com.josliblue.puestito.data.model.Fiado
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.repartirAbono
@@ -19,7 +23,6 @@ import com.josliblue.puestito.data.repository.ClienteRepository
 import com.josliblue.puestito.data.repository.FiadoRepository
 import com.josliblue.puestito.data.repository.TemporadaRepository
 import com.josliblue.puestito.data.repository.nombreCompleto
-import com.josliblue.puestito.data.saldoPendiente
 import com.josliblue.puestito.di.appContainer
 import com.josliblue.puestito.util.Dinero
 import com.josliblue.puestito.util.comoMoneda
@@ -92,8 +95,12 @@ data class ClienteUiState(
     val filtro: FiltroFiados = FiltroFiados.PENDIENTES,
     /** Fiados del cliente según el filtro, del más nuevo al más viejo. */
     val fiados: List<Fiado> = emptyList(),
-    /** Lo que debe sumando sus fiados pendientes (debería coincidir con cliente.saldoFiado). */
+    /** Lo que debe, calculado desde sus fiados pendientes (es lo que se muestra, no saldoFiado). */
     val saldo: Double = 0.0,
+    /** Saldo a favor (solo si dos teléfonos cobraron de más el mismo fiado). */
+    val aFavor: Double = 0.0,
+    /** true mientras se registra un abono: el botón Registrar del diálogo queda deshabilitado. */
+    val registrando: Boolean = false,
     val fiadoAbierto: String? = null,
     val abonosAbiertos: List<Abono> = emptyList(),
     /** true cuando hay que volver atrás (cliente nuevo guardado). */
@@ -118,6 +125,13 @@ class ClienteViewModel(
     private val filtro = MutableStateFlow(FiltroFiados.PENDIENTES)
     private val abierto = MutableStateFlow<String?>(null)
     private val listo = MutableStateFlow(false)
+    private val registrando = MutableStateFlow(false)
+
+    /** Id de la transacción ABONO del diálogo abierto; null = no hay pago por registrar. */
+    private var idAbono: String? = null
+
+    /** El saldoFiado de este cliente ya se revisó en esta pantalla (para no corregir en bucle). */
+    private var saldoRevisado = false
 
     private val cliente = if (esNuevo) flowOf(null) else clienteRepository.observar(clienteId)
     private val todosLosFiados = if (esNuevo) flowOf(emptyList()) else fiadoRepository.observarDeCliente(clienteId)
@@ -130,6 +144,19 @@ class ClienteViewModel(
     init {
         // Llena el formulario una sola vez con los datos guardados.
         if (!esNuevo) {
+            // Si el saldoFiado guardado no cuadra con sus fiados (ya leídos del servidor), se corrige.
+            // Una sola vez por pantalla, para no entrar en bucle con el listener.
+            viewModelScope.launch {
+                combine(cliente, fiadoRepository.observarDeClienteConOrigen(clienteId)) { c, (f, delServidor) -> Triple(c, f, delServidor) }
+                    .collect { (c, f, delServidor) ->
+                        if (saldoRevisado || c == null || !delServidor) return@collect
+                        saldoRevisado = true
+                        saldosACorregir(listOf(c), f).forEach { (cl, valor) ->
+                            escribir("No se pudo corregir la deuda.") { fiadoRepository.corregirSaldoCliente(cl.id, valor) } ?: return@forEach
+                            avisar("Corregí la deuda de ${cl.nombreCompleto()}")
+                        }
+                    }
+            }
             viewModelScope.launch {
                 cliente.collect { c ->
                     if (c != null && form.value == FormCliente()) {
@@ -141,8 +168,9 @@ class ClienteViewModel(
     }
 
     private val datos = combine(cliente, todosLosFiados, semana, abonos) { c, f, s, a -> Datos(c, f, s, a) }
+    private val datosYRegistrando = combine(datos, registrando) { d, r -> d to r }
 
-    val uiState: StateFlow<ClienteUiState> = combine(datos, form, filtro, abierto, listo) { d, f, fil, ab, ok ->
+    val uiState: StateFlow<ClienteUiState> = combine(datosYRegistrando, form, filtro, abierto, listo) { (d, reg), f, fil, ab, ok ->
         fiadosActuales = d.fiados
         ClienteUiState(
             esNuevo = esNuevo,
@@ -153,12 +181,14 @@ class ClienteViewModel(
             filtro = fil,
             fiados = d.fiados.filter {
                 when (fil) {
-                    FiltroFiados.PENDIENTES -> !it.anulado && it.estado == EstadoFiado.PENDIENTE
-                    FiltroFiados.PAGADOS -> !it.anulado && it.estado == EstadoFiado.PAGADO
+                    FiltroFiados.PENDIENTES -> it.pendiente
+                    FiltroFiados.PAGADOS -> !it.anulado && it.pagado
                     FiltroFiados.TODOS -> true
                 }
             },
-            saldo = saldoPendiente(d.fiados),
+            saldo = deudaCalculada(d.fiados),
+            aFavor = saldoAFavor(d.fiados),
+            registrando = reg,
             fiadoAbierto = ab,
             abonosAbiertos = if (ab == null) emptyList() else d.abonos,
             listo = ok,
@@ -192,17 +222,32 @@ class ClienteViewModel(
         return if (monto <= 0) emptyList() else repartirAbono(fiadosActuales, monto)
     }
 
-    /** Registra el pago del cliente, repartido entre sus fiados pendientes. Devuelve true si se registró. */
+    /** Se llama al abrir el diálogo de abono: prepara un id nuevo para ese pago. */
+    fun prepararAbono() {
+        idAbono = fiadoRepository.nuevoIdAbono()
+        registrando.value = false
+    }
+
+    /**
+     * Registra el pago del cliente, repartido entre sus fiados pendientes. Devuelve true si se registró.
+     * Contra el doble toque: mientras se registra no hace nada, y el id del pago se usa una sola vez.
+     */
     fun registrarAbono(montoTexto: String): Boolean {
+        if (registrando.value) return false
+        val id = idAbono ?: return false
         val estado = uiState.value
         val semana = estado.semana ?: return falso("Abre una semana en Caja chica para cobrar abonos.")
         val c = estado.cliente ?: return false
         val monto = Dinero.parsear(montoTexto)
         if (monto == null || monto <= 0) return falso("Revisa el monto.")
-        if (monto > estado.saldo + 0.004) return falso("El abono es más de lo que debe (${estado.saldo.comoMoneda()}).")
+        if (Dinero.restar(monto, estado.saldo) >= Dinero.CENTAVO_MEDIO) return falso("El abono es más de lo que debe (${estado.saldo.comoMoneda()}).")
         val reparto = repartirAbono(fiadosActuales, monto)
         if (reparto.isEmpty()) return falso("No tiene fiados pendientes.")
-        escribir("No se pudo registrar el abono.") { fiadoRepository.registrarAbono(semana, c, reparto) } ?: return false
+        registrando.value = true
+        val armado = escribir("No se pudo registrar el abono.") { fiadoRepository.registrarAbono(id, semana, c, reparto) }
+        registrando.value = false
+        armado ?: return false
+        idAbono = null
         avisar("Abono de ${monto.comoMoneda()} registrado.")
         return true
     }

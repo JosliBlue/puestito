@@ -1,5 +1,12 @@
 package com.josliblue.puestito.ui.sales
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.josliblue.puestito.data.repository.nombreCompleto
+import com.josliblue.puestito.data.repository.ClienteRepository
+import com.josliblue.puestito.data.saldosACorregir
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -25,6 +32,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
+private const val TAG = "Ventas"
+
 data class VentasUiState(
     val cargando: Boolean = true,
     val semana: Seccion? = null,
@@ -40,8 +49,38 @@ data class VentasUiState(
 class VentasViewModel(
     temporadaRepository: TemporadaRepository,
     transaccionRepository: TransaccionRepository,
-    fiadoRepository: FiadoRepository,
+    private val fiadoRepository: FiadoRepository,
+    clienteRepository: ClienteRepository,
 ) : ViewModel() {
+
+    private val _mensaje = MutableStateFlow<String?>(null)
+    val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
+
+    /** Clientes cuyo saldoFiado ya se revisó en este ViewModel (para no corregir en bucle). */
+    private val revisados = mutableSetOf<String>()
+
+    init {
+        // Si el saldoFiado guardado de un cliente no cuadra con sus fiados pendientes
+        // (ya leídos del servidor), se corrige una vez.
+        viewModelScope.launch {
+            combine(clienteRepository.observarTodos(), fiadoRepository.observarPendientesConOrigen()) { c, (f, delServidor) ->
+                if (delServidor) saldosACorregir(c.filter { it.id !in revisados }, f) else emptyList()
+            }.collect { lista ->
+                lista.forEach { (cliente, valor) ->
+                    revisados += cliente.id
+                    try {
+                        fiadoRepository.corregirSaldoCliente(cliente.id, valor)
+                            .addOnFailureListener { e -> Log.e(TAG, "No se pudo corregir la deuda", e) }
+                        _mensaje.value = "Corregí la deuda de ${cliente.nombreCompleto()}"
+                    } catch (e: RuntimeException) {
+                        Log.e(TAG, "No se pudo corregir la deuda", e)
+                    }
+                }
+            }
+        }
+    }
+
+    fun mensajeMostrado() { _mensaje.value = null }
 
     private val semana = temporadaRepository.observarSeccionAbierta()
 
@@ -68,7 +107,7 @@ class VentasViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
-                VentasViewModel(c.temporadaRepository, c.transaccionRepository, c.fiadoRepository)
+                VentasViewModel(c.temporadaRepository, c.transaccionRepository, c.fiadoRepository, c.clienteRepository)
             }
         }
     }

@@ -2,6 +2,9 @@
 
 package com.josliblue.puestito.ui.sales
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import com.josliblue.puestito.ui.common.expandirDesde
 import androidx.compose.material.icons.filled.People
 import com.josliblue.puestito.ui.common.OpcionGestion
@@ -90,7 +93,13 @@ fun VentasScreen(
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
+    LaunchedEffect(mensaje) {
+        mensaje?.let { snackbar.showSnackbar(it); viewModel.mensajeMostrado() }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         modifier = Modifier.padding(contentPadding),
         contentWindowInsets = WindowInsets(0),
         topBar = {
@@ -308,6 +317,11 @@ fun DeudoresScreen(
     viewModel: VentasViewModel = viewModel(factory = VentasViewModel.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val mensaje by viewModel.mensaje.collectAsStateWithLifecycle()
+    LaunchedEffect(mensaje) {
+        mensaje?.let { snackbar.showSnackbar(it); viewModel.mensajeMostrado() }
+    }
     val total = uiState.deudores.sumOf { it.saldo }
     Scaffold(
         topBar = {

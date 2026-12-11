@@ -1,6 +1,5 @@
 package com.josliblue.puestito.data
 
-import com.josliblue.puestito.data.model.EstadoFiado
 import com.josliblue.puestito.data.model.Fiado
 import com.josliblue.puestito.util.Dinero
 
@@ -24,7 +23,7 @@ data class Deudor(
  */
 fun deudores(fiados: List<Fiado>): List<Deudor> =
     fiados
-        .filter { !it.anulado && it.estado == EstadoFiado.PENDIENTE && it.saldo > 0 }
+        .filter { it.pendiente }
         .groupBy { it.clienteID }
         .map { (clienteId, lista) ->
             Deudor(
