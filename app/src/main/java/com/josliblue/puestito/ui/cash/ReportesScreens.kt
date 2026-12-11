@@ -67,7 +67,7 @@ fun ReporteTemporadaScreen(
                     item { TarjetaResumen(temporada, uiState) }
                     if (uiState.puntos.isNotEmpty()) {
                         item {
-                            TarjetaGrafico("Ventas por semana", "Ventas en efectivo y abonos vs. compras y gastos.") {
+                            TarjetaGrafico("Ventas por sección", "Ventas en efectivo y abonos vs. compras y gastos.") {
                                 BarrasSemanas(uiState.puntos)
                             }
                         }
@@ -109,7 +109,7 @@ private fun TarjetaResumen(temporada: Temporada, uiState: ReporteUiState) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 if (!cerrada) {
                     Text(
-                        "Hasta la última semana cerrada",
+                        "Hasta la última sección cerrada",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

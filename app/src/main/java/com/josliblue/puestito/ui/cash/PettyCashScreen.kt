@@ -2,6 +2,12 @@
 
 package com.josliblue.puestito.ui.cash
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import com.josliblue.puestito.data.flujoAlCambiar
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.verticalScroll
@@ -130,12 +136,7 @@ fun PettyCashScreen(
                     item { TarjetaPeriodo(temporada, uiState) }
 
                     if (uiState.puntos.isNotEmpty()) {
-                        item {
-                            TarjetaGrafico("Ventas vs. compras y gastos", "Por semana; el neto es ventas − compras y gastos.") {
-                                BarrasSemanas(uiState.puntos)
-                            }
-                        }
-                        item { TarjetaFlujo(uiState) }
+                        item { CarruselGraficos(uiState) }
                     }
 
                     if (semana != null) {
@@ -146,15 +147,15 @@ fun PettyCashScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (semana != null) {
                                 Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
-                                    Text("Cerrar semana ${semana.numero}")
+                                    Text("Cerrar sección ${semana.numero}")
                                 }
                             } else {
                                 Button(onClick = { dialogoAbrir = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
-                                    Text("Abrir semana ${uiState.inicio.numero}")
+                                    Text("Abrir sección ${uiState.inicio.numero}")
                                 }
                             }
                             OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
-                                Text("Cerrar periodo")
+                                Text("Cerrar temporada")
                             }
                         }
                     }
@@ -163,7 +164,7 @@ fun PettyCashScreen(
                     if (cerradas.isNotEmpty()) {
                         item {
                             Text(
-                                "Semanas cerradas",
+                                "Secciones cerradas",
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
@@ -181,8 +182,8 @@ fun PettyCashScreen(
         if (temporada == null) {
             DialogoAbrir(
                 clave = "periodo",
-                titulo = "Iniciar periodo",
-                explicacion = "Al iniciar el periodo se abre también la semana 1.",
+                titulo = "Iniciar temporada",
+                explicacion = "Al iniciar la temporada se abre también la sección 1.",
                 fondoSugerido = null,
                 inventarioSugerido = uiState.inicio.inventarioInicial,
                 notaInventario = "Calculado con tu stock × costo por unidad. Puedes cambiarlo.",
@@ -193,12 +194,12 @@ fun PettyCashScreen(
         } else if (semana == null) {
             DialogoAbrir(
                 clave = "semana${uiState.inicio.numero}",
-                titulo = "Abrir semana ${uiState.inicio.numero}",
-                explicacion = "Sugerido con el cierre de la semana anterior. Puedes cambiarlo.",
+                titulo = "Abrir sección ${uiState.inicio.numero}",
+                explicacion = "Sugerido con el cierre de la sección anterior. Puedes cambiarlo.",
                 fondoSugerido = uiState.inicio.fondoInicial,
                 inventarioSugerido = uiState.inicio.inventarioInicial,
-                notaInventario = "Es el inventario final de la semana anterior.",
-                boton = "Abrir semana",
+                notaInventario = "Es el inventario final de la sección anterior.",
+                boton = "Abrir sección",
                 onCerrar = { dialogoAbrir = false },
                 onConfirmar = { f, i -> if (viewModel.abrirSemana(f, i)) dialogoAbrir = false },
             )
@@ -232,9 +233,9 @@ fun PettyCashScreen(
 @Composable
 private fun SinPeriodo(onIniciar: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("No hay ningún periodo abierto", style = MaterialTheme.typography.titleLarge)
+        Text("No hay ninguna temporada abierta", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Un periodo agrupa tus semanas de trabajo. Al iniciarlo se abre también la semana 1.",
+            "Una temporada agrupa tus secciones de trabajo. Al iniciarla se abre también la sección 1.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -243,7 +244,7 @@ private fun SinPeriodo(onIniciar: () -> Unit) {
             shapes = ButtonDefaults.shapes(),
             contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
             modifier = Modifier.expresivo().then(Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight))
-        ) { Text("Iniciar periodo", style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight)) }
+        ) { Text("Iniciar temporada", style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight)) }
     }
 }
 
@@ -256,7 +257,7 @@ private fun TarjetaPeriodo(temporada: Temporada, uiState: PettyCashUiState) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Periodo desde el ${temporada.fechaInicio.corta()}", style = MaterialTheme.typography.labelLarge)
+            Text("Temporada desde el ${temporada.fechaInicio.corta()}", style = MaterialTheme.typography.labelLarge)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Fondo inicial", style = MaterialTheme.typography.bodyMedium)
@@ -277,8 +278,8 @@ private fun TarjetaPeriodo(temporada: Temporada, uiState: PettyCashUiState) {
 }
 
 @Composable
-internal fun TarjetaGrafico(titulo: String, subtitulo: String? = null, contenido: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+internal fun TarjetaGrafico(titulo: String, subtitulo: String? = null, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+    Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column {
                 Text(titulo, style = MaterialTheme.typography.titleMedium)
@@ -292,16 +293,16 @@ internal fun TarjetaGrafico(titulo: String, subtitulo: String? = null, contenido
 }
 
 @Composable
-private fun TarjetaFlujo(uiState: PettyCashUiState) {
+private fun TarjetaFlujo(uiState: PettyCashUiState, modifier: Modifier = Modifier) {
     val puntos = uiState.puntos
     val actual = puntos.last()
     val variacion = variacionPorcentual(puntos.getOrNull(puntos.size - 2)?.flujo, actual.flujo)
-    TarjetaGrafico("Flujo de caja neto acumulado") {
+    TarjetaGrafico("Flujo de caja neto acumulado", modifier = modifier) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(actual.flujo.comoMoneda(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             if (variacion != null) {
                 Text(
-                    "${if (variacion >= 0) "▲" else "▼"} ${String.format(Locale.US, "%.1f", kotlin.math.abs(variacion))}% vs. semana ${puntos[puntos.size - 2].numero}",
+                    "${if (variacion >= 0) "▲" else "▼"} ${String.format(Locale.US, "%.1f", kotlin.math.abs(variacion))}% vs. sección ${puntos[puntos.size - 2].numero}",
                     style = MaterialTheme.typography.labelLarge,
                     color = if (variacion >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(bottom = 4.dp)
@@ -321,7 +322,7 @@ private fun TarjetaSemanaAbierta(semana: Seccion, uiState: PettyCashUiState) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Semana ${semana.numero}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Sección ${semana.numero}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Abierta desde el ${semana.fechaInicio.corta()}", style = MaterialTheme.typography.bodyMedium)
             Fila("Fondo inicial", semana.fondoInicial)
             Fila("Inventario inicial", semana.inventarioInicial)
@@ -332,7 +333,7 @@ private fun TarjetaSemanaAbierta(semana: Seccion, uiState: PettyCashUiState) {
             Fila("Efectivo esperado", uiState.efectivoEsperado, negrita = true)
             if (sobrante < 0) {
                 Text(
-                    "Las compras superaron el fondo de la semana.",
+                    "Las compras superaron el fondo de la sección.",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -355,11 +356,11 @@ private fun DialogoCerrarPeriodo(
         LaunchedEffect(Unit) { hapticos.rechazar() }
         AlertDialog(
             onDismissRequest = onCerrar,
-            title = { Text("Cerrar periodo") },
+            title = { Text("Cerrar temporada") },
             text = {
                 Text(
-                    if (semanaAbierta != null) "Primero cierra la semana ${semanaAbierta.numero}."
-                    else "Cierra al menos una semana antes de cerrar el periodo."
+                    if (semanaAbierta != null) "Primero cierra la sección ${semanaAbierta.numero}."
+                    else "Cierra al menos una sección antes de cerrar la temporada."
                 )
             },
             confirmButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Entendido") } },
@@ -370,18 +371,18 @@ private fun DialogoCerrarPeriodo(
     var inventario by rememberSaveable { mutableStateOf(cierre.inventarioFinal.aTexto()) }
     AlertDialog(
         onDismissRequest = onCerrar,
-        title = { Text("Cerrar periodo") },
+        title = { Text("Cerrar temporada") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Se guardará el cierre y el periodo quedará en tu historial.", style = MaterialTheme.typography.bodyMedium)
-                CampoMonto("Fondo final", fondo, nota = "Sugerido: con lo que empezaría la próxima semana.") { fondo = it }
-                CampoMonto("Inventario final", inventario, nota = "Sugerido: el inventario final de la última semana.") { inventario = it }
+                Text("Se guardará el cierre y la temporada quedará en tu historial.", style = MaterialTheme.typography.bodyMedium)
+                CampoMonto("Fondo final", fondo, nota = "Sugerido: con lo que empezaría la próxima sección.") { fondo = it }
+                CampoMonto("Inventario final", inventario, nota = "Sugerido: el inventario final de la última sección.") { inventario = it }
                 HorizontalDivider()
-                Fila("Ahorros del periodo", cierre.ahorros)
+                Fila("Ahorros de la temporada", cierre.ahorros)
                 Fila("Ganancia total", cierre.ganancia, if (cierre.ganancia < 0) MaterialTheme.colorScheme.error else Color.Unspecified, negrita = true)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(fondo, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar periodo") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(fondo, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar temporada") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
@@ -422,7 +423,7 @@ private fun FilaSemanaCerrada(semana: Seccion) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
-                "Semana ${semana.numero} · ${semana.fechaInicio.corta()} – ${semana.fechaFin.corta()}",
+                "Sección ${semana.numero} · ${semana.fechaInicio.corta()} – ${semana.fechaFin.corta()}",
                 style = MaterialTheme.typography.titleSmall
             )
             Fila("Ganancia", r.ganancia, if (r.ganancia < 0) MaterialTheme.colorScheme.error else Color.Unspecified)
@@ -459,7 +460,7 @@ private fun DialogoCerrarSemana(
 
     AlertDialog(
         onDismissRequest = onCerrar,
-        title = { Text("Cerrar semana ${semana.numero}") },
+        title = { Text("Cerrar sección ${semana.numero}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CampoMonto("Compras", compras) {
@@ -477,14 +478,14 @@ private fun DialogoCerrarSemana(
                 CampoMonto("Valor de inventario final", inventario, nota = "Calculado con tu stock × costo por unidad.") { inventario = it }
                 if (s != null && v != null && a != null && i != null) {
                     Text(
-                        "La próxima semana empezarías con ${fondoSiguienteSemana(s, v, a).comoMoneda()} de fondo inicial y ${i.comoMoneda()} de inventario inicial.",
+                        "La próxima sección empezarías con ${fondoSiguienteSemana(s, v, a).comoMoneda()} de fondo inicial y ${i.comoMoneda()} de inventario inicial.",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(compras, sobrante, ventas, flujo, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar semana") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(compras, sobrante, ventas, flujo, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar sección") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
@@ -522,3 +523,52 @@ internal fun Double.aTexto(): String = String.format(Locale.US, "%.2f", this)
 /** "9 dic". Mientras el servidor no pone la fecha (sin internet), muestra "hoy". */
 internal fun Timestamp?.corta(): String =
     this?.toDate()?.let { SimpleDateFormat("d MMM", Locale.forLanguageTag("es")).format(it) } ?: "hoy"
+
+/**
+ * Los tres gráficos del periodo en tarjetas que se deslizan de lado (HorizontalPager nativo),
+ * con puntitos debajo: ventas vs. compras, gastos y deudas, y flujo de caja neto. Mismo alto.
+ */
+@Composable
+private fun CarruselGraficos(uiState: PettyCashUiState) {
+    val paginas = 3
+    val estado = rememberPagerState { paginas }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalPager(
+            state = estado,
+            pageSpacing = 12.dp,
+            modifier = Modifier.fillMaxWidth().height(340.dp)
+        ) { pagina ->
+            when (pagina) {
+                0 -> TarjetaGrafico(
+                    "Ventas vs. compras y gastos",
+                    "Por sección; el neto es ventas − compras y gastos.",
+                    Modifier.fillMaxSize()
+                ) {
+                    BarrasSemanas(uiState.puntos, Modifier.verticalScroll(rememberScrollState()))
+                }
+                2 -> TarjetaFlujo(uiState, Modifier.fillMaxSize())
+                else -> TarjetaGrafico(
+                    "Gastos y deudas",
+                    "Por sección: compras y gastos, y lo vendido al fiado. Toca una sección para ver los montos.",
+                    Modifier.fillMaxSize()
+                ) {
+                    BarrasGastosDeudas(uiState.gastosDeudas, Modifier.fillMaxSize())
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            repeat(paginas) { i ->
+                Box(
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .size(8.dp)
+                        .background(
+                            if (estado.currentPage == i) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant,
+                            CircleShape
+                        )
+                )
+            }
+        }
+    }
+}

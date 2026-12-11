@@ -1,5 +1,8 @@
 package com.josliblue.puestito.ui.cash
 
+import com.josliblue.puestito.data.model.Transaccion
+import com.josliblue.puestito.data.gastosYDeudasPorSemana
+import com.josliblue.puestito.data.GastosDeudasSemana
 import com.josliblue.puestito.data.fondoSiguienteSemana
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -55,12 +58,19 @@ data class PettyCashUiState(
     /** Sugerencia para abrir la temporada o la semana siguiente. */
     val inicio: InicioSemana = InicioSemana(1, 0.0, 0.0),
     val flujoAnterior: Double = 0.0,
+    /** Transacciones del periodo (para las deudas por semana). */
+    val transaccionesPeriodo: List<Transaccion> = emptyList(),
 ) {
     val efectivoEsperado: Double
         get() = semanaAbierta?.let { efectivoEsperado(it.fondoInicial, movimientos) } ?: 0.0
 
     /** Semanas en orden para los gráficos; la abierta va al final con sus movimientos en vivo. */
     val puntos: List<PuntoSemana> by lazy { puntosSemanas(semanas, semanaAbierta, movimientos) }
+
+    /** Gastos y deudas (fiado) por semana, para el segundo gráfico. */
+    val gastosDeudas: List<GastosDeudasSemana> by lazy {
+        gastosYDeudasPorSemana(puntos, semanas + listOfNotNull(semanaAbierta), transaccionesPeriodo)
+    }
 
     /** Lo que se guardaría al terminar la temporada ahora (null si no hay semanas cerradas). */
     val cierre: CierreTemporada? by lazy { cierreTemporada(semanas) }
@@ -90,8 +100,13 @@ class PettyCashViewModel(
 
     private val inventario = productoRepository.observarTodos().map { valorInventario(it) }
 
+    private val transaccionesPeriodo = temporada.flatMapLatest { t ->
+        if (t == null) flowOf(emptyList()) else transaccionRepository.observarDeTemporada(t.id)
+    }
+    private val datos = combine(inventario, transaccionesPeriodo) { inv, tr -> inv to tr }
+
     val uiState: StateFlow<PettyCashUiState> =
-        combine(temporada, semanaAbierta, semanas, movimientos, inventario) { t, s, lista, mov, inv ->
+        combine(temporada, semanaAbierta, semanas, movimientos, datos) { t, s, lista, mov, (inv, tr) ->
             PettyCashUiState(
                 cargando = false,
                 temporada = t,
@@ -102,6 +117,7 @@ class PettyCashViewModel(
                 inicio = if (t == null) InicioSemana(1, 0.0, inv)
                 else inicioSiguienteSemana(lista, t.fondoInicial, t.inventarioInicial),
                 flujoAnterior = flujoAnterior(lista),
+                transaccionesPeriodo = tr,
             )
         }.stateIn(
             viewModelScope,
@@ -112,20 +128,20 @@ class PettyCashViewModel(
     /** Abre la temporada (periodo) y su semana 1. @return true si se guardó (para cerrar el modal). */
     fun abrirTemporada(fondoTexto: String, inventarioTexto: String): Boolean {
         val estado = uiState.value
-        if (estado.temporada != null) return falso("Ya hay un periodo abierto.")
+        if (estado.temporada != null) return falso("Ya hay una temporada abierta.")
         val fondo = leerMonto(fondoTexto, "fondo inicial") ?: return false
         val inventario = leerMonto(inventarioTexto, "inventario inicial") ?: return false
-        return escribir("No se pudo iniciar el periodo.") { temporadaRepository.abrirTemporada(fondo, inventario) }
+        return escribir("No se pudo iniciar la temporada.") { temporadaRepository.abrirTemporada(fondo, inventario) }
     }
 
     /** Abre la semana siguiente del periodo abierto. @return true si se guardó. */
     fun abrirSemana(fondoTexto: String, inventarioTexto: String): Boolean {
         val estado = uiState.value
-        val temporada = estado.temporada ?: return falso("Primero inicia un periodo.")
-        if (estado.semanaAbierta != null) return falso("Ya hay una semana abierta. Ciérrala primero.")
+        val temporada = estado.temporada ?: return falso("Primero inicia una temporada.")
+        if (estado.semanaAbierta != null) return falso("Ya hay una sección abierta. Ciérrala primero.")
         val fondo = leerMonto(fondoTexto, "fondo inicial") ?: return false
         val inventario = leerMonto(inventarioTexto, "inventario inicial") ?: return false
-        return escribir("No se pudo abrir la semana.") {
+        return escribir("No se pudo abrir la sección.") {
             temporadaRepository.abrirSeccion(temporada.id, estado.inicio.numero, fondo, inventario)
         }
     }
@@ -155,7 +171,7 @@ class PettyCashViewModel(
         // Los ahorros no pueden dejar la caja en negativo (ahorros ≤ sobrante + ventas).
         if (fondoSiguienteSemana(sobrante, ventas, ahorros) < 0) return falso("Los ahorros no pueden ser más que el sobrante más las ventas.")
         val resumen = resumenDesdeModal(semana, ValoresCierreSemana(compras, sobrante, ventas, ahorros, inventario, flujo), estado.flujoAnterior)
-        return escribir("No se pudo cerrar la semana.") { temporadaRepository.cerrarSeccion(semana.id, resumen) }
+        return escribir("No se pudo cerrar la sección.") { temporadaRepository.cerrarSeccion(semana.id, resumen) }
     }
 
     /** Cierra el periodo con el fondo final y el inventario final (editables). @return true si se guardó. */
@@ -163,11 +179,11 @@ class PettyCashViewModel(
         val estado = uiState.value
         val temporada = estado.temporada ?: return false
         val abierta = estado.semanaAbierta
-        if (abierta != null) return falso("Cierra la semana ${abierta.numero} antes de cerrar el periodo.")
-        val cierre = estado.cierre ?: return falso("Cierra al menos una semana antes de cerrar el periodo.")
+        if (abierta != null) return falso("Cierra la sección ${abierta.numero} antes de cerrar la temporada.")
+        val cierre = estado.cierre ?: return falso("Cierra al menos una sección antes de cerrar la temporada.")
         val fondo = leerMonto(fondoTexto, "fondo final") ?: return false
         val inventario = leerMonto(inventarioTexto, "inventario final") ?: return false
-        return escribir("No se pudo cerrar el periodo.") {
+        return escribir("No se pudo cerrar la temporada.") {
             temporadaRepository.cerrarTemporada(temporada.id, cierre.copy(fondoFinal = fondo, inventarioFinal = inventario))
         }
     }

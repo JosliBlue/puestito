@@ -92,7 +92,7 @@ fun PerfilScreen(
             }
 
             item { Seccion("Ventas") }
-            item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la semana", onVentasSemana, clave = "ventas-semana") }
+            item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la sección", onVentasSemana, clave = "ventas-semana") }
 
             item { Seccion("Caja chica") }
             item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada, clave = "reporte-temporada") }
@@ -171,8 +171,8 @@ private fun TarjetaFormulas(modifier: Modifier = Modifier) {
         "Efectivo sobrante" to "Fondo inicial − compras y gastos",
         "Efectivo esperado" to "Efectivo sobrante + ventas en efectivo y abonos",
         "Ganancia" to "Ventas − compras + inventario final − inventario inicial",
-        "Flujo de caja neto" to "Flujo de la semana anterior + ventas − compras",
-        "Fondo de la semana siguiente" to "Efectivo contado − ahorros",
+        "Flujo de caja neto" to "Flujo de la sección anterior + ventas − compras",
+        "Fondo de la sección siguiente" to "Efectivo contado − ahorros",
         "Inventario" to "Σ stock × costo por unidad",
     )
     Card(

@@ -219,7 +219,7 @@ class SalesViewModel(
      */
     fun cobrar(aunqueFalteStock: Boolean = false) {
         val estado = uiState.value
-        val semana = estado.semana ?: return avisar("Abre una semana en Caja chica para poder vender.")
+        val semana = estado.semana ?: return avisar("Abre una sección en Caja chica para poder vender.")
         val lineas = estado.lineas.filter { it.cantidad > 0 }
         if (lineas.isEmpty()) return avisar("Agrega al menos un producto.")
         val car = carrito.value

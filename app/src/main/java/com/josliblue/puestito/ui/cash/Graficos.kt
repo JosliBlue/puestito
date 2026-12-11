@@ -1,5 +1,16 @@
 package com.josliblue.puestito.ui.cash
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.gestures.detectTapGestures
+import com.josliblue.puestito.data.GastosDeudasSemana
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,12 +73,12 @@ fun BarrasSemanas(puntos: List<PuntoSemana>, modifier: Modifier = Modifier) {
             Leyenda(colorCompras(), "Compras y gastos")
         }
         if (puntos.isEmpty()) {
-            Text("Todavía no hay semanas.", style = MaterialTheme.typography.bodyMedium)
+            Text("Todavía no hay secciones.", style = MaterialTheme.typography.bodyMedium)
         }
         puntos.forEach { p ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Semana ${p.numero}", style = MaterialTheme.typography.titleSmall)
+                    Text("Sección ${p.numero}", style = MaterialTheme.typography.titleSmall)
                     if (p.enCurso) {
                         Spacer(Modifier.width(8.dp))
                         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -169,9 +180,117 @@ fun GraficoFlujo(puntos: List<PuntoSemana>, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (i == puntos.lastIndex) FontWeight.Bold else null
                     )
-                    Text("Semana ${p.numero}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Sección ${p.numero}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
+    }
+}
+
+/**
+ * Gastos y deudas por semana: barras verticales agrupadas (dos por semana) sobre un eje Y desde 0.
+ * Al tocar una semana se muestra un tooltip con los montos.
+ */
+@Composable
+fun BarrasGastosDeudas(semanas: List<GastosDeudasSemana>, modifier: Modifier = Modifier) {
+    val colorGastos = MaterialTheme.colorScheme.primary
+    val colorDeudas = MaterialTheme.colorScheme.tertiary
+    val cuadricula = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val eje = MaterialTheme.colorScheme.outlineVariant
+    var elegida by remember(semanas.size) { mutableStateOf<Int?>(null) }
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LeyendaCuadro(colorGastos, "Gastos")
+            LeyendaCuadro(colorDeudas, "Deudas")
+        }
+        if (semanas.isEmpty()) {
+            Text("Todavía no hay secciones.", style = MaterialTheme.typography.bodyMedium)
+            return@Column
+        }
+        val maximo = semanas.maxOf { maxOf(it.gastos, it.deudas) }.takeIf { it > 0 } ?: 1.0
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(semanas) {
+                        detectTapGestures { toque ->
+                            val i = (toque.x / (size.width.toFloat() / semanas.size)).toInt().coerceIn(0, semanas.lastIndex)
+                            elegida = if (elegida == i) null else i
+                        }
+                    }
+            ) {
+                // Cuadrícula tenue: 0, 1/4, 1/2, 3/4 y el máximo.
+                for (k in 0..4) {
+                    val y = size.height * (1f - k / 4f)
+                    drawLine(if (k == 0) eje else cuadricula, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+                val columna = size.width / semanas.size
+                val separacion = 2.dp.toPx()
+                val radio = 4.dp.toPx()
+                // Barras delgadas: como mucho 16dp, al menos 3dp si hay muchas semanas.
+                val ancho = ((columna * 0.6f - separacion) / 2f).coerceIn(3.dp.toPx(), 16.dp.toPx())
+                semanas.forEachIndexed { i, s ->
+                    val centro = columna * i + columna / 2f
+                    if (elegida == i) drawRect(cuadricula.copy(alpha = 0.25f), Offset(columna * i, 0f), Size(columna, size.height))
+                    listOf(s.gastos to colorGastos, s.deudas to colorDeudas).forEachIndexed { j, (valor, color) ->
+                        val alto = (valor / maximo).toFloat() * size.height
+                        if (alto <= 0f) return@forEachIndexed
+                        val x = if (j == 0) centro - separacion / 2f - ancho else centro + separacion / 2f
+                        // Esquinas de arriba redondeadas, base plana sobre el eje.
+                        val r = minOf(radio, alto, ancho / 2f)
+                        val barra = Path().apply {
+                            addRoundRect(
+                                RoundRect(
+                                    left = x, top = size.height - alto, right = x + ancho, bottom = size.height,
+                                    topLeftCornerRadius = CornerRadius(r), topRightCornerRadius = CornerRadius(r),
+                                    bottomLeftCornerRadius = CornerRadius.Zero, bottomRightCornerRadius = CornerRadius.Zero,
+                                )
+                            )
+                        }
+                        drawPath(barra, color)
+                    }
+                }
+            }
+            val i = elegida
+            if (i != null && i in semanas.indices) {
+                val s = semanas[i]
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                ) {
+                    Text(
+                        "Sección ${s.numero} · Gastos ${s.gastos.comoMoneda()} · Deudas ${s.deudas.comoMoneda()}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+        // Etiquetas S1, S2… debajo de cada semana (si son muchas, solo algunas).
+        val cada = ((semanas.size + 11) / 12).coerceAtLeast(1)
+        Row(Modifier.fillMaxWidth()) {
+            semanas.forEachIndexed { i, s ->
+                Text(
+                    if (i % cada == 0) "S${s.numero}" else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeyendaCuadro(color: Color, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp)))
+        Spacer(Modifier.width(4.dp))
+        Text(texto, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

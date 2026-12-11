@@ -1,5 +1,6 @@
 package com.josliblue.puestito.data
 
+import com.josliblue.puestito.data.model.FormaPago
 import com.josliblue.puestito.data.model.Seccion
 import com.josliblue.puestito.data.model.Temporada
 import com.josliblue.puestito.data.model.TipoTransaccion
@@ -117,3 +118,33 @@ fun ventasPorProducto(transacciones: List<Transaccion>, costos: Map<String, Doub
             )
         }
         .sortedWith(compareByDescending<VentaProducto> { it.unidades }.thenByDescending { it.ingresos })
+
+/** Gastos y deudas (fiado) de una semana, para el gráfico de barras de Caja chica. */
+data class GastosDeudasSemana(
+    val numero: Int,
+    /** Compras y gastos de la semana (los mismos del resumen; la abierta, en vivo). */
+    val gastos: Double,
+    /** Total vendido al fiado en la semana (ventas FIADO no anuladas). No cambia con los abonos. */
+    val deudas: Double,
+)
+
+/**
+ * Una entrada por semana del periodo, en orden.
+ * @param puntos las semanas con sus compras (de [puntosSemanas]).
+ * @param semanas las secciones del periodo, para saber el número de cada seccionID.
+ * @param transacciones las transacciones del periodo.
+ */
+fun gastosYDeudasPorSemana(
+    puntos: List<PuntoSemana>,
+    semanas: List<Seccion>,
+    transacciones: List<Transaccion>,
+): List<GastosDeudasSemana> {
+    val numeroDe = semanas.associate { it.id to it.numero }
+    val fiadoPorNumero = transacciones
+        .filter { !it.anulada && it.tipo == TipoTransaccion.VENTA && it.formaPago == FormaPago.FIADO }
+        .groupBy { numeroDe[it.seccionID] }
+        .mapValues { (_, l) -> Dinero.sumar(l.map { it.valor }) }
+    return puntos.sortedBy { it.numero }.map { p ->
+        GastosDeudasSemana(p.numero, p.compras, fiadoPorNumero[p.numero] ?: 0.0)
+    }
+}

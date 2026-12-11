@@ -32,7 +32,7 @@ fun TarjetaAccion(
     habilitada: Boolean,
     onClick: () -> Unit,
     icono: ImageVector = Icons.Filled.Add,
-    avisoDeshabilitada: String = "Abre una semana en Caja chica",
+    avisoDeshabilitada: String = "Abre una sección en Caja chica",
     /** Clave de la expansión hacia la pantalla que abre (ver [expandirDesde]). */
     clave: String? = null,
 ) {

@@ -105,7 +105,7 @@ fun HistorialVentasScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            BarraSecundaria(titulo = "Ventas de la semana", onVolver = onVolver)
+            BarraSecundaria(titulo = "Ventas de la sección", onVolver = onVolver)
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -142,7 +142,7 @@ fun HistorialVentasScreen(
 private fun SinSemana() {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
-            "Para vender, primero abre una semana en Caja chica.",
+            "Para vender, primero abre una sección en Caja chica.",
             style = MaterialTheme.typography.bodyLarge
         )
     }
@@ -382,7 +382,7 @@ private fun VentasSemana(uiState: SalesUiState, onAnular: (Transaccion) -> Unit)
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Semana ${uiState.semana?.numero ?: ""}", style = MaterialTheme.typography.labelLarge)
+                    Text("Sección ${uiState.semana?.numero ?: ""}", style = MaterialTheme.typography.labelLarge)
                     Text(
                         uiState.totales.total.comoMoneda(),
                         style = MaterialTheme.typography.headlineMedium,
@@ -394,7 +394,7 @@ private fun VentasSemana(uiState: SalesUiState, onAnular: (Transaccion) -> Unit)
             }
         }
         if (uiState.ventas.isEmpty()) {
-            item { Text("Todavía no hay ventas esta semana.", modifier = Modifier.padding(8.dp)) }
+            item { Text("Todavía no hay ventas esta sección.", modifier = Modifier.padding(8.dp)) }
         }
         items(uiState.ventas, key = { it.id }) { venta -> FilaVenta(venta, onAnular) }
         item { Spacer(Modifier.size(56.dp)) }

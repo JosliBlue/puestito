@@ -129,7 +129,7 @@ fun VentasScreen(
                     icono = Icons.Filled.History,
                     colorIcono = MaterialTheme.colorScheme.primary,
                     onVerTodos = onVerVentas,
-                    vacio = if (uiState.semana == null) "No hay semana abierta." else "Todavía no hay ventas esta semana.",
+                    vacio = if (uiState.semana == null) "No hay sección abierta." else "Todavía no hay ventas esta sección.",
                     filas = uiState.ventas.take(3),
                 ) { FilaVentaResumen(it) }
             }

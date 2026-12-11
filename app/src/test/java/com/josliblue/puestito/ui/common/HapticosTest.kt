@@ -21,6 +21,6 @@ class HapticosTest {
         assertFalse(esMensajeDeExito("Revisa el fondo inicial: debe ser un número de 0 o más."))
         assertFalse(esMensajeDeExito("Para fiar, elige un cliente."))
         assertFalse(esMensajeDeExito("Escribe el nombre del producto."))
-        assertFalse(esMensajeDeExito("Abre una semana en Caja chica para poder vender."))
+        assertFalse(esMensajeDeExito("Abre una sección en Caja chica para poder vender."))
     }
 }

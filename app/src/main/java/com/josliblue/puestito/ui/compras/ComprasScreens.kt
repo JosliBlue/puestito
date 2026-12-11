@@ -102,7 +102,7 @@ fun NuevaCompraScreen(
             when {
                 uiState.cargando -> LoadingIndicator(Modifier.align(Alignment.Center))
                 uiState.semana == null -> Text(
-                    "Para registrar compras o gastos, primero abre una semana en Caja chica.",
+                    "Para registrar compras o gastos, primero abre una sección en Caja chica.",
                     modifier = Modifier.align(Alignment.Center).padding(32.dp)
                 )
                 else -> Column(Modifier.fillMaxSize()) {
@@ -420,7 +420,7 @@ fun HistorialComprasScreen(
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            uiState.semana?.let { "Semana ${it.numero}" } ?: "Sin semana abierta",
+                            uiState.semana?.let { "Sección ${it.numero}" } ?: "Sin sección abierta",
                             style = MaterialTheme.typography.labelLarge
                         )
                         Text(
@@ -433,7 +433,7 @@ fun HistorialComprasScreen(
                 }
             }
             if (uiState.movimientos.isEmpty()) {
-                item { Text("Todavía no hay compras ni gastos esta semana.", modifier = Modifier.padding(8.dp)) }
+                item { Text("Todavía no hay compras ni gastos esta sección.", modifier = Modifier.padding(8.dp)) }
             }
             items(uiState.movimientos, key = { it.id }) { t -> FilaMovimiento(t, onAnular = { porAnular = t }) }
         }

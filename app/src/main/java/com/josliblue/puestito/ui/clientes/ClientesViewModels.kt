@@ -236,7 +236,7 @@ class ClienteViewModel(
         if (registrando.value) return false
         val id = idAbono ?: return false
         val estado = uiState.value
-        val semana = estado.semana ?: return falso("Abre una semana en Caja chica para cobrar abonos.")
+        val semana = estado.semana ?: return falso("Abre una sección en Caja chica para cobrar abonos.")
         val c = estado.cliente ?: return false
         val monto = Dinero.parsear(montoTexto)
         if (monto == null || monto <= 0) return falso("Revisa el monto.")

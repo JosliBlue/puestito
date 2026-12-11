@@ -277,7 +277,7 @@ private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
                     Text("Registrar abono")
                 }
                 if (uiState.semana == null) {
-                    Text("Para cobrar, abre una semana en Caja chica.", style = MaterialTheme.typography.bodySmall)
+                    Text("Para cobrar, abre una sección en Caja chica.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -377,7 +377,7 @@ private fun DialogoAbono(
                         Text(v.comoMoneda(), style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text("Entra como ingreso en efectivo de la semana abierta.", style = MaterialTheme.typography.bodySmall)
+                Text("Entra como ingreso en efectivo de la sección abierta.", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = { TextButton(onClick = { onConfirmar(monto) }, enabled = !registrando, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Registrar") } },

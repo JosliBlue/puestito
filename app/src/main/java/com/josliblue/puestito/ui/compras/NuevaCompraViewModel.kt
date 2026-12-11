@@ -142,7 +142,7 @@ class NuevaCompraViewModel(
 
     fun registrarCompra() {
         val estado = uiState.value
-        val semana = estado.semana ?: return avisar("Abre una semana en Caja chica para registrar compras.")
+        val semana = estado.semana ?: return avisar("Abre una sección en Caja chica para registrar compras.")
         val tienda = estado.tienda ?: return avisar("Elige la tienda.")
         val lineas = estado.borrador.lineas
         if (lineas.isEmpty()) return avisar("Agrega al menos un producto.")
@@ -158,7 +158,7 @@ class NuevaCompraViewModel(
 
     fun registrarGasto(descripcion: String, valorTexto: String): Boolean {
         val estado = uiState.value
-        val semana = estado.semana ?: return falso("Abre una semana en Caja chica para registrar gastos.")
+        val semana = estado.semana ?: return falso("Abre una sección en Caja chica para registrar gastos.")
         if (descripcion.isBlank()) return falso("Escribe en qué fue el gasto.")
         val valor = Dinero.parsear(valorTexto)
         if (valor == null || valor <= 0) return falso("Revisa el monto.")
