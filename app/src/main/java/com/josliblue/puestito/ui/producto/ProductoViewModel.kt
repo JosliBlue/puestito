@@ -1,5 +1,6 @@
 package com.josliblue.puestito.ui.producto
 
+import com.josliblue.puestito.data.repository.MotivoFoto
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
@@ -158,7 +159,7 @@ class ProductoViewModel(
             val precios = preciosNuevos.value.map {
                 DatosPrecio(it.tiendaID, it.presentacion, it.cantidadEnPack, it.valorCompra)
             }
-            escribir { productoRepository.crearConPrecios(datos, stock, precios).second }
+            escribir { productoRepository.crearConPrecios(datos, stock, precios, fotosDescartadas.toList()).second }
         } else {
             escribir { productoRepository.actualizar(productoId, datos) }
         }
@@ -239,6 +240,14 @@ class ProductoViewModel(
      * Comprime la foto (de la galería o de la cámara), la sube a Cloudinary y pone la URL en el formulario.
      * Si el producto ya existe, guarda la foto de una vez, sin esperar al botón Guardar.
      */
+    /** Producto nuevo: fotos subidas y luego cambiadas o quitadas antes de guardar (para historialFotos). */
+    private val fotosDescartadas = mutableListOf<Pair<String, MotivoFoto>>()
+
+    /** La foto que tiene ahora el producto (la guardada, o la del formulario si aún no se guarda). */
+    private fun fotoActual(): String = uiState.value.producto?.fotoUrl ?: form.value.fotoUrl
+
+    private fun nombreActual(): String = uiState.value.producto?.nombre ?: form.value.nombre
+
     fun subirFoto(uri: Uri) {
         if (extra.value.subiendoFoto) return
         if (!CloudinaryConfig.configurado) {
@@ -250,8 +259,10 @@ class ProductoViewModel(
             try {
                 val archivo = fotoProcesador.prepararParaSubir(uri)
                 val url = cloudinary.subir(archivo, uid, CarpetaFoto.PRODUCTOS)
+                val anterior = fotoActual()
                 form.value = form.value.copy(fotoUrl = url)
-                if (!esNuevo) escribir { productoRepository.actualizarFoto(productoId, url) }
+                if (!esNuevo) escribir { productoRepository.actualizarFoto(productoId, url, anterior, nombreActual()) }
+                else if (anterior.isNotBlank()) fotosDescartadas += anterior to MotivoFoto.REEMPLAZADA
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -265,8 +276,10 @@ class ProductoViewModel(
 
     /** Quita la foto del producto. La imagen queda en Cloudinary (borrarla necesita el API Secret). */
     fun quitarFoto() {
+        val anterior = fotoActual()
         form.value = form.value.copy(fotoUrl = "")
-        if (!esNuevo) escribir { productoRepository.actualizarFoto(productoId, "") }
+        if (!esNuevo) escribir { productoRepository.actualizarFoto(productoId, "", anterior, nombreActual()) }
+        else if (anterior.isNotBlank()) fotosDescartadas += anterior to MotivoFoto.ELIMINADA
     }
 
     /**
@@ -278,7 +291,8 @@ class ProductoViewModel(
         val precios = uiState.value.precios
         extra.value = extra.value.copy(listo = true)
         try {
-            productoRepository.eliminar(productoId, precios).addOnFailureListener { e ->
+            val p = uiState.value.producto
+            productoRepository.eliminar(productoId, precios, p?.fotoUrl ?: form.value.fotoUrl, p?.nombre ?: form.value.nombre).addOnFailureListener { e ->
                 Log.e(TAG, "Error al eliminar", e)
                 avisar("No se pudo eliminar el producto.")
             }

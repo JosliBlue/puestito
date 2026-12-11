@@ -1,5 +1,9 @@
 package com.josliblue.puestito.data.repository
 
+import com.josliblue.puestito.data.Colecciones
+import com.josliblue.puestito.util.carpetaDePublicId
+import com.josliblue.puestito.util.publicIdCloudinary
+import com.google.firebase.firestore.WriteBatch
 import com.josliblue.puestito.data.costosDeProducto
 import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FieldValue
@@ -70,9 +74,12 @@ class ProductoRepository(
         datos: DatosProducto,
         stockInicial: Int,
         precios: List<DatosPrecio>,
+        /** Fotos que se subieron y luego se cambiaron o quitaron antes de guardar (url → motivo). */
+        fotosDescartadas: List<Pair<String, MotivoFoto>> = emptyList(),
     ): Pair<String, Task<Void>> {
         val ref = rutas().productos().document()
         val batch = db.batch()
+        fotosDescartadas.forEach { (url, motivo) -> registrarFoto(batch, ref.id, url, motivo, datos.nombre) }
         val nuevos = precios.map { p ->
             val precioRef = rutas().precios(ref.id).document()
             val precio = p.aPrecio(precioRef.id)
@@ -103,20 +110,48 @@ class ProductoRepository(
     /**
      * Borra el producto y todos sus precios de compra, en una sola escritura.
      * Las ventas y compras pasadas no se rompen: cada item guarda su propio nombre y precio.
-     * La foto queda en Cloudinary (se puede borrar a mano en Media Library).
+     * La foto queda en Cloudinary: se anota en historialFotos (PRODUCTO_ELIMINADO) para borrarla a mano.
+     * historialFotos NO se borra: Firestore no borra las subcolecciones al borrar el documento.
      *
      * @param precios los precios que tiene el producto, para borrarlos sin volver a leer Firestore.
      */
-    fun eliminar(id: String, precios: List<Precio>): Task<Void> {
+    fun eliminar(id: String, precios: List<Precio>, fotoUrl: String = "", nombre: String = ""): Task<Void> {
         val batch = db.batch()
+        registrarFoto(batch, id, fotoUrl, MotivoFoto.PRODUCTO_ELIMINADO, nombre)
         precios.forEach { batch.delete(rutas().precios(id).document(it.id)) }
         batch.delete(rutas().productos().document(id))
         return batch.commit()
     }
 
-    /** Cambia solo la foto ("" = quitarla). */
-    fun actualizarFoto(id: String, fotoUrl: String): Task<Void> =
-        rutas().productos().document(id).update("fotoUrl", fotoUrl)
+    /**
+     * Cambia solo la foto ("" = quitarla). Si había otra foto, la anota en historialFotos
+     * (REEMPLAZADA o ELIMINADA) en la misma escritura.
+     */
+    fun actualizarFoto(id: String, fotoUrl: String, anterior: String = "", nombre: String = ""): Task<Void> {
+        val batch = db.batch()
+        batch.update(rutas().productos().document(id), "fotoUrl", fotoUrl)
+        if (anterior != fotoUrl) {
+            registrarFoto(batch, id, anterior, if (fotoUrl.isBlank()) MotivoFoto.ELIMINADA else MotivoFoto.REEMPLAZADA, nombre)
+        }
+        return batch.commit()
+    }
+
+    /** Anota una foto que dejó de usarse (si no está vacía). Ver [Colecciones.HISTORIAL_FOTOS]. */
+    private fun registrarFoto(batch: WriteBatch, productoId: String, url: String, motivo: MotivoFoto, nombre: String) {
+        if (url.isBlank()) return
+        val publicId = publicIdCloudinary(url).orEmpty()
+        batch.set(
+            rutas().historialFotos(productoId).document(),
+            mapOf(
+                "url" to url,
+                "publicId" to publicId,
+                "carpeta" to carpetaDePublicId(publicId),
+                "motivo" to motivo.name,
+                "fecha" to FieldValue.serverTimestamp(),
+                "nombreItem" to nombre,
+            )
+        )
+    }
 
     /**
      * Ajuste manual de stock (por ejemplo, el conteo inicial).
@@ -205,3 +240,6 @@ class ProductoRepository(
         "fotoUrl" to fotoUrl,
     )
 }
+
+/** Por qué una foto dejó de usarse (campo motivo de historialFotos). */
+enum class MotivoFoto { REEMPLAZADA, ELIMINADA, PRODUCTO_ELIMINADO }

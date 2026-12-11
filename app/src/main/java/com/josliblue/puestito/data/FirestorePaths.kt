@@ -21,6 +21,14 @@ object Colecciones {
     const val TRANSACCIONES = "transacciones"
     const val FIADOS = "fiados"
     const val ABONOS = "abonos"
+    /**
+     * productos/{id}/historialFotos/{autoId}: fotos que se reemplazaron o quitaron, o el producto
+     * se eliminó con su foto. Solo para revisarlas a mano en la consola, buscar el archivo en
+     * Cloudinary (publicId), borrarlo y luego borrar estos registros. La app NUNCA los lee.
+     * Campos: url, publicId, carpeta, motivo (REEMPLAZADA | ELIMINADA | PRODUCTO_ELIMINADO),
+     * fecha (serverTimestamp), nombreItem.
+     */
+    const val HISTORIAL_FOTOS = "historialFotos"
 }
 
 class FirestorePaths(private val db: FirebaseFirestore, private val uid: String) {
@@ -31,6 +39,8 @@ class FirestorePaths(private val db: FirebaseFirestore, private val uid: String)
     fun productos(): CollectionReference = usuario().collection(Colecciones.PRODUCTOS)
     fun precios(productoId: String): CollectionReference =
         productos().document(productoId).collection(Colecciones.PRECIOS)
+    fun historialFotos(productoId: String): CollectionReference =
+        productos().document(productoId).collection(Colecciones.HISTORIAL_FOTOS)
     fun clientes(): CollectionReference = usuario().collection(Colecciones.CLIENTES)
     fun temporadas(): CollectionReference = usuario().collection(Colecciones.TEMPORADAS)
     fun secciones(): CollectionReference = usuario().collection(Colecciones.SECCIONES)

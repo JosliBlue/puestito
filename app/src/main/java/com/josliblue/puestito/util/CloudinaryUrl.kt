@@ -31,3 +31,32 @@ fun carpetaCloudinary(uid: String, carpeta: CarpetaFoto): String {
     require(uid.isNotBlank()) { "No hay usuario con sesión iniciada" }
     return "$CARPETA_APP/$uid/${carpeta.nombre}"
 }
+
+/**
+ * public_id de Cloudinary sacado de la URL de una foto, para buscarla en Media Library.
+ * Ejemplos:
+ * - .../image/upload/v1712345678/puestito/uid/productos/abc123.jpg → "puestito/uid/productos/abc123"
+ * - .../image/upload/puestito/uid/productos/abc123.jpg (sin versión) → lo mismo
+ * - .../image/upload/f_auto,q_auto,w_400/v1712/puestito/uid/productos/abc123.webp → lo mismo
+ * @return null si la URL no es de Cloudinary.
+ */
+fun publicIdCloudinary(url: String): String? {
+    val marca = "/upload/"
+    val i = url.indexOf(marca)
+    if (i < 0) return null
+    val segmentos = url.substring(i + marca.length).substringBefore('?').substringBefore('#')
+        .split('/').filter { it.isNotEmpty() }
+    val version = segmentos.indexOfFirst { Regex("v\\d+").matches(it) }
+    val resto = if (version >= 0) {
+        segmentos.drop(version + 1)
+    } else {
+        // Sin versión: se saltan los segmentos de transformaciones (w_400, f_auto,q_auto, …).
+        segmentos.dropWhile { s -> s.split(',').all { Regex("[a-z]{1,3}_[^/]+").matches(it) } }
+    }
+    if (resto.isEmpty()) return null
+    val ultimo = resto.last().let { n -> if ('.' in n) n.substringBeforeLast('.') else n }
+    return (resto.dropLast(1) + ultimo).joinToString("/")
+}
+
+/** Carpeta de un public_id: "puestito/uid/productos/abc123" → "puestito/uid/productos". */
+fun carpetaDePublicId(publicId: String): String = publicId.substringBeforeLast('/', "")
