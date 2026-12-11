@@ -94,7 +94,7 @@ fun PerfilScreen(
             item { Seccion("Ventas") }
             item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la sección", onVentasSeccion, clave = "ventas-seccion") }
 
-            item { Seccion("Caja chica") }
+            item { Seccion("Reportes e historial") }
             item { Opcion(Icons.Filled.History, "Temporadas anteriores", onTemporadasAnteriores, clave = "temporadas") }
             item { Opcion(Icons.AutoMirrored.Filled.ListAlt, "Historial", onHistorial, clave = "historial") }
 
