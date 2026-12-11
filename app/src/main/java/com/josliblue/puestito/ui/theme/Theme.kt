@@ -112,7 +112,7 @@ fun PuestitoTheme(
         motionScheme = MotionScheme.expressive(),
         typography = AppTypography,
     ) {
-        // Dentro del tema (que ya pone su ripple): todo Modifier.clickable vibra y se "aprieta" al presionar.
+        // Dentro del tema (que ya pone su ripple): todo Modifier.clickable usa el ripple de M3 y vibra al presionar.
         CompositionLocalProvider(LocalIndication provides IndicacionExpressive) { content() }
     }
 }

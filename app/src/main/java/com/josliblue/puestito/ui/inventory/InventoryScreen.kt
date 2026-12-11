@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.inventory
 
+import com.josliblue.puestito.ui.common.expandirDesde
 import com.josliblue.puestito.ui.common.OpcionGestion
 import com.josliblue.puestito.ui.common.SeccionGestion
 import androidx.compose.ui.draw.alpha
@@ -150,7 +151,8 @@ fun InventoryScreen(
                     TarjetaAccion(
                         titulo = "Nueva compra",
                         habilitada = uiState.semanaAbierta,
-                        onClick = onNuevaCompra
+                        onClick = onNuevaCompra,
+                        clave = "nueva-compra",
                     )
                 }
             }
@@ -171,9 +173,9 @@ fun InventoryScreen(
             item(key = "gestion") {
                 SeccionGestion(
                     listOf(
-                        OpcionGestion("Categorías", Icons.Filled.Category, onCategorias),
-                        OpcionGestion("Tiendas", Icons.Filled.Storefront, onTiendas),
-                        OpcionGestion("Nuevo producto", Icons.Filled.AddBox, onNuevoProducto),
+                        OpcionGestion("Categorías", Icons.Filled.Category, onCategorias, clave = "gestion-categorias"),
+                        OpcionGestion("Tiendas", Icons.Filled.Storefront, onTiendas, clave = "gestion-tiendas"),
+                        OpcionGestion("Nuevo producto", Icons.Filled.AddBox, onNuevoProducto, clave = "producto-nuevo"),
                     )
                 )
             }
@@ -582,8 +584,11 @@ private fun TarjetaProducto(
     OutlinedCard(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        // Los inactivos se ven apagados (además de "(inactivo)" en el nombre).
-        modifier = Modifier.expresivo().then(Modifier.alpha(if (producto.activo) 1f else 0.6f))
+        // Los inactivos se ven apagados (además de la etiqueta "Inactivo").
+        // Al tocarla, la tarjeta se expande hasta la pantalla del producto.
+        modifier = Modifier.expandirDesde("producto-${producto.id}", RoundedCornerShape(20.dp))
+            .then(Modifier.expresivo())
+            .then(Modifier.alpha(if (producto.activo) 1f else 0.6f))
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Foto del producto (miniatura de Cloudinary) o su inicial si no tiene foto.

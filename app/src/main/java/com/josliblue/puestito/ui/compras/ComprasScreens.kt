@@ -223,7 +223,7 @@ private fun ColumnScope.FormularioCompra(
                     Text("${b.lineas.size} productos", style = MaterialTheme.typography.bodyMedium)
                     Text(uiState.total.comoMoneda(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
-                Button(onClick = viewModel::registrarCompra, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Registrar compra") }
+                Button(onClick = viewModel::registrarCompra, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Registrar compra") }
             }
         }
     }
@@ -373,7 +373,7 @@ private fun FormularioGasto(uiState: NuevaCompraUiState, viewModel: NuevaCompraV
                 }
             },
             shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
+            modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
         ) { Text("Registrar gasto") }
     }
 }
@@ -453,7 +453,7 @@ fun HistorialComprasScreen(
             },
             confirmButton = {
                 // La vibración de "listo" llega con el aviso "… anulada".
-                TextButton(onClick = { viewModel.anular(t); porAnular = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) {
+                TextButton(onClick = { viewModel.anular(t); porAnular = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) {
                     Text("Anular", color = MaterialTheme.colorScheme.error)
                 }
             },

@@ -69,7 +69,10 @@ fun Avatar(cuenta: Cuenta, tamano: Dp, modifier: Modifier = Modifier) {
 fun FotoPerfil(onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.expresivo().semantics { contentDescription = "Perfil" }
+        // Al tocarla, la foto se expande hasta la pantalla Perfil.
+        modifier = Modifier.expandirDesde("perfil", CircleShape)
+            .then(Modifier.expresivo())
+            .semantics { contentDescription = "Perfil" }
     ) {
         Avatar(rememberCuenta(), 36.dp)
     }

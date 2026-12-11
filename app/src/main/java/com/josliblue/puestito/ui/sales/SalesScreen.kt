@@ -128,7 +128,7 @@ fun HistorialVentasScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.anular(venta); ventaPorAnular = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) {
+                TextButton(onClick = { viewModel.anular(venta); ventaPorAnular = null }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) {
                     Text("Anular", color = MaterialTheme.colorScheme.error)
                 }
             },

@@ -215,7 +215,7 @@ fun ProductoScreen(
             Button(
                 onClick = viewModel::guardar,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
+                modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
             ) {
                 Text("Guardar")
             }
@@ -244,7 +244,7 @@ fun ProductoScreen(
                 OutlinedButton(
                     onClick = { viewModel.cambiarActivo(!producto.activo) },
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
+                    modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
                 ) {
                     Text(if (producto.activo) "Desactivar producto" else "Reactivar producto")
                 }
@@ -279,7 +279,7 @@ fun ProductoScreen(
                 TextButton(onClick = {
                     confirmarEliminar = false
                     viewModel.eliminar()
-                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmarEliminar = false }, modifier = Modifier.expresivo()) { Text("Cancelar") }
@@ -515,7 +515,7 @@ private fun DialogoPrecio(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onGuardar(tiendaId, presentacion, cantidad, valor) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Guardar") }
+            TextButton(onClick = { onGuardar(tiendaId, presentacion, cantidad, valor) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )

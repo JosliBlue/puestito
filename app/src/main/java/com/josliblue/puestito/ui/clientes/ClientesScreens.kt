@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.clientes
 
+import com.josliblue.puestito.ui.common.expandirDesde
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import com.josliblue.puestito.ui.common.BarraSecundaria
 import com.josliblue.puestito.ui.common.expresivo
@@ -82,7 +84,10 @@ fun ClientesScreen(
         },
         // Crear: FAB, igual que en Categorías y Tiendas.
         floatingActionButton = {
-            FloatingActionButton(onClick = onNuevoCliente, modifier = Modifier.expresivo()) {
+            FloatingActionButton(
+                onClick = onNuevoCliente,
+                modifier = Modifier.expandirDesde("cliente-nuevo", RoundedCornerShape(16.dp)).then(Modifier.expresivo())
+            ) {
                 Icon(Icons.Filled.PersonAdd, contentDescription = "Nuevo cliente")
             }
         }
@@ -131,7 +136,12 @@ fun ClientesScreen(
 
 @Composable
 private fun FilaCliente(cliente: Cliente, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.expandirDesde("cliente-${cliente.id}", RoundedCornerShape(12.dp))
+            .then(Modifier.expresivo())
+            .then(Modifier.fillMaxWidth())
+    ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(cliente.nombreCompleto(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -258,7 +268,7 @@ private fun TarjetaSaldo(uiState: ClienteUiState, onAbonar: () -> Unit) {
             Text(uiState.saldo.comoMoneda(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             if (debe) {
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(enabled = uiState.semana != null, escalar = false).then(Modifier.fillMaxWidth())) {
+                Button(onClick = onAbonar, enabled = uiState.semana != null, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(enabled = uiState.semana != null).then(Modifier.fillMaxWidth())) {
                     Text("Registrar abono")
                 }
                 if (uiState.semana == null) {
@@ -286,7 +296,7 @@ private fun FormularioCliente(form: FormCliente, onCambio: (FormCliente) -> Unit
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             modifier = Modifier.fillMaxWidth()
         )
-        Button(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
+        Button(onClick = onGuardar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
             Text(if (esNuevo) "Crear cliente" else "Guardar datos")
         }
     }
@@ -364,7 +374,7 @@ private fun DialogoAbono(
                 Text("Entra como ingreso en efectivo de la semana abierta.", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Registrar") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(monto) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Registrar") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }

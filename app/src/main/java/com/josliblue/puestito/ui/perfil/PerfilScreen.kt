@@ -2,6 +2,8 @@
 
 package com.josliblue.puestito.ui.perfil
 
+import com.josliblue.puestito.ui.common.expandirDesde
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.josliblue.puestito.ui.common.BarraSecundaria
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,11 +92,11 @@ fun PerfilScreen(
             }
 
             item { Seccion("Ventas") }
-            item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la semana", onVentasSemana) }
+            item { Opcion(Icons.AutoMirrored.Filled.ReceiptLong, "Ventas de la semana", onVentasSemana, clave = "ventas-semana") }
 
             item { Seccion("Caja chica") }
-            item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada) }
-            item { Opcion(Icons.Filled.History, "Temporadas anteriores", onTemporadasAnteriores) }
+            item { Opcion(Icons.Filled.Assessment, "Reporte de la temporada", onReporteTemporada, clave = "reporte-temporada") }
+            item { Opcion(Icons.Filled.History, "Temporadas anteriores", onTemporadasAnteriores, clave = "temporadas") }
 
             item { Seccion("Cómo se calculan") }
             item { TarjetaFormulas(Modifier.padding(horizontal = 16.dp)) }
@@ -121,7 +123,7 @@ fun PerfilScreen(
                 TextButton(
                     onClick = { confirmarSalir = false; viewModel.cerrarSesion() },
                     shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.expresivo(escalar = false)
+                    modifier = Modifier.expresivo()
                 ) { Text("Cerrar sesión", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
@@ -148,6 +150,8 @@ private fun Opcion(
     onClick: () -> Unit,
     color: Color = Color.Unspecified,
     flecha: Boolean = true,
+    /** Clave de la expansión hacia la pantalla que abre (ver [expandirDesde]). */
+    clave: String? = null,
 ) {
     ListItem(
         headlineContent = { Text(texto, color = color) },
@@ -156,7 +160,7 @@ private fun Opcion(
             { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
         } else null,
         colors = ListItemDefaults.colors(),
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier.expandirDesde(clave, RoundedCornerShape(0.dp)).clickable(onClick = onClick)
     )
 }
 

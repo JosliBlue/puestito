@@ -1,5 +1,12 @@
 package com.josliblue.puestito.ui.main
 
+import com.josliblue.puestito.ui.common.pantalla
+import com.josliblue.puestito.ui.common.LocalTransicionCompartida
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.SharedTransitionLayout
 import com.josliblue.puestito.ui.inventory.ProductosScreen
 import com.josliblue.puestito.ui.perfil.PerfilScreen
 import com.josliblue.puestito.ui.common.expresivo
@@ -26,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.josliblue.puestito.ui.cash.PettyCashScreen
@@ -79,6 +85,12 @@ private fun rutaPerfil(origen: String) = "perfil/$origen"
 private fun rutaCliente(id: String, soloDatos: Boolean = false) = "cliente/$id?soloDatos=$soloDatos"
 
 private fun rutaProducto(id: String) = "producto/$id"
+
+/** Ir de una pestaña principal a otra (fundido rápido). */
+private fun entrePestanas(desde: String?, hacia: String?): Boolean {
+    val pestanas = setOf(INVENTORY_ROUTE, SALES_ROUTE, PETTY_CASH_ROUTE)
+    return desde in pestanas && hacia in pestanas
+}
 
 /** Pestaña de la barra inferior a la que pertenece una ruta. */
 private fun pestana(ruta: String?): String? = when (ruta) {
@@ -178,12 +190,27 @@ fun MainScreen() {
             }
         }
     ) { innerPadding ->
+        // Transiciones del motionScheme de Material 3 Expressive: entre pestañas un fundido rápido;
+        // al abrir o cerrar una subpantalla, el fundido por defecto (la expansión la hace sharedBounds).
+        val movimiento = MaterialTheme.motionScheme
+        SharedTransitionLayout {
+        CompositionLocalProvider(LocalTransicionCompartida provides this) {
         NavHost(
             navController = navController,
             startDestination = INVENTORY_ROUTE,
-            modifier = Modifier
+            modifier = Modifier,
+            enterTransition = {
+                if (entrePestanas(initialState.destination.route, targetState.destination.route)) {
+                    fadeIn(movimiento.fastEffectsSpec())
+                } else {
+                    fadeIn(movimiento.defaultEffectsSpec())
+                }
+            },
+            exitTransition = { fadeOut(movimiento.fastEffectsSpec()) },
+            popEnterTransition = { fadeIn(movimiento.defaultEffectsSpec()) },
+            popExitTransition = { fadeOut(movimiento.fastEffectsSpec()) },
         ) {
-            composable(INVENTORY_ROUTE) {
+            pantalla(INVENTORY_ROUTE) {
                 InventoryScreen(
                     contentPadding = innerPadding,
                     onAbrirProducto = { id -> navController.navigate(rutaProducto(id)) },
@@ -196,15 +223,16 @@ fun MainScreen() {
                     onNuevoProducto = { navController.navigate(rutaProducto(ProductoViewModel.NUEVO)) },
                 )
             }
-            composable(PRODUCTOS_ROUTE) {
+            pantalla(PRODUCTOS_ROUTE) {
                 ProductosScreen(
                     contentPadding = innerPadding,
                     onAbrirProducto = { id -> navController.navigate(rutaProducto(id)) },
                     onVolver = { navController.popBackStack() },
                 )
             }
-            composable(
+            pantalla(
                 route = PRODUCTO_ROUTE,
+                clave = { "producto-" + it.arguments?.getString(ProductoViewModel.ARG_PRODUCTO_ID) },
                 arguments = listOf(navArgument(ProductoViewModel.ARG_PRODUCTO_ID) { type = NavType.StringType })
             ) {
                 ProductoScreen(
@@ -213,30 +241,30 @@ fun MainScreen() {
                     onVolver = { navController.popBackStack() }
                 )
             }
-            composable(CATEGORIAS_ROUTE) {
+            pantalla(CATEGORIAS_ROUTE, clave = { "gestion-categorias" }) {
                 CategoriasScreen(
                     contentPadding = innerPadding,
                     // Se abre desde Inventario: vuelve ahí.
                     onVolver = { navController.popBackStack() }
                 )
             }
-            composable(TIENDAS_ROUTE) {
+            pantalla(TIENDAS_ROUTE, clave = { "gestion-tiendas" }) {
                 TiendasScreen(
                     contentPadding = innerPadding,
                     onVolver = { navController.popBackStack() }
                 )
             }
-            composable(NUEVA_COMPRA_ROUTE) {
+            pantalla(NUEVA_COMPRA_ROUTE, clave = { "nueva-compra" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     NuevaCompraScreen(onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) })
                 }
             }
-            composable(HISTORIAL_COMPRAS_ROUTE) {
+            pantalla(HISTORIAL_COMPRAS_ROUTE) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     HistorialComprasScreen(onVolver = { navController.popBackStack(INVENTORY_ROUTE, inclusive = false) })
                 }
             }
-            composable(SALES_ROUTE) {
+            pantalla(SALES_ROUTE) {
                 VentasScreen(
                     contentPadding = innerPadding,
                     onNuevaVenta = { navController.navigate(NUEVA_VENTA_ROUTE) },
@@ -250,15 +278,15 @@ fun MainScreen() {
             // Estas pantallas traen su propio Scaffold con los insets normales: se les quita
             // el espacio de la barra inferior y la barra de estado que ya da este Scaffold.
             // Nueva venta ocupa toda la pantalla (sin barra de abajo); se sale con "atrás" del sistema.
-            composable(NUEVA_VENTA_ROUTE) {
+            pantalla(NUEVA_VENTA_ROUTE, clave = { "nueva-venta" }) {
                 NuevaVentaScreen()
             }
-            composable(HISTORIAL_VENTAS_ROUTE) {
+            pantalla(HISTORIAL_VENTAS_ROUTE, clave = { "ventas-semana" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     HistorialVentasScreen(onVolver = { navController.popBackStack() })
                 }
             }
-            composable(DEUDORES_ROUTE) {
+            pantalla(DEUDORES_ROUTE) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     DeudoresScreen(
                         onVolver = { navController.popBackStack() },
@@ -266,7 +294,7 @@ fun MainScreen() {
                     )
                 }
             }
-            composable(CLIENTES_ROUTE) {
+            pantalla(CLIENTES_ROUTE, clave = { "gestion-clientes" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     ClientesScreen(
                         onVolver = { navController.popBackStack() },
@@ -276,8 +304,9 @@ fun MainScreen() {
                     )
                 }
             }
-            composable(
+            pantalla(
                 route = CLIENTE_ROUTE,
+                clave = { "cliente-" + it.arguments?.getString("clienteId") },
                 arguments = listOf(
                     navArgument("clienteId") { type = NavType.StringType },
                     navArgument("soloDatos") { type = NavType.BoolType; defaultValue = false },
@@ -290,14 +319,15 @@ fun MainScreen() {
                     )
                 }
             }
-            composable(PETTY_CASH_ROUTE) {
+            pantalla(PETTY_CASH_ROUTE) {
                 PettyCashScreen(
                     contentPadding = innerPadding,
                     onPerfil = { navController.navigate(rutaPerfil(PETTY_CASH_ROUTE)) },
                 )
             }
-            composable(
+            pantalla(
                 route = PERFIL_ROUTE,
+                clave = { "perfil" },
                 arguments = listOf(navArgument("origen") { type = NavType.StringType })
             ) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
@@ -309,12 +339,12 @@ fun MainScreen() {
                     )
                 }
             }
-            composable(REPORTE_ROUTE) {
+            pantalla(REPORTE_ROUTE, clave = { "reporte-temporada" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     ReporteTemporadaScreen(temporadaId = null, onVolver = { navController.popBackStack() })
                 }
             }
-            composable(TEMPORADAS_ROUTE) {
+            pantalla(TEMPORADAS_ROUTE, clave = { "temporadas" }) {
                 Box(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
                     TemporadasScreen(
                         onVolver = { navController.popBackStack() },
@@ -322,7 +352,7 @@ fun MainScreen() {
                     )
                 }
             }
-            composable(
+            pantalla(
                 route = TEMPORADA_ROUTE,
                 arguments = listOf(navArgument("temporadaId") { type = NavType.StringType })
             ) { entrada ->
@@ -333,6 +363,8 @@ fun MainScreen() {
                     )
                 }
             }
+        }
+        }
         }
     }
 }

@@ -33,6 +33,8 @@ fun TarjetaAccion(
     onClick: () -> Unit,
     icono: ImageVector = Icons.Filled.Add,
     avisoDeshabilitada: String = "Abre una semana en Caja chica",
+    /** Clave de la expansión hacia la pantalla que abre (ver [expandirDesde]). */
+    clave: String? = null,
 ) {
     Card(
         onClick = onClick,
@@ -42,7 +44,9 @@ fun TarjetaAccion(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = Modifier.expresivo(enabled = habilitada).then(Modifier.fillMaxWidth().height(160.dp))
+        modifier = Modifier.expandirDesde(clave, RoundedCornerShape(24.dp))
+            .then(Modifier.expresivo(enabled = habilitada))
+            .then(Modifier.fillMaxWidth().height(160.dp))
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),

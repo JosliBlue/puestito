@@ -2,6 +2,7 @@
 
 package com.josliblue.puestito.ui.sales
 
+import com.josliblue.puestito.ui.common.expandirDesde
 import androidx.compose.material.icons.filled.People
 import com.josliblue.puestito.ui.common.OpcionGestion
 import com.josliblue.puestito.ui.common.SeccionGestion
@@ -109,7 +110,8 @@ fun VentasScreen(
                 TarjetaAccion(
                     titulo = "Nueva venta",
                     habilitada = uiState.semana != null,
-                    onClick = onNuevaVenta
+                    onClick = onNuevaVenta,
+                    clave = "nueva-venta",
                 )
             }
             item {
@@ -135,7 +137,7 @@ fun VentasScreen(
             item {
                 // El LazyColumn ya tiene 16dp a los lados.
                 SeccionGestion(
-                    listOf(OpcionGestion("Clientes", Icons.Filled.People, onClientes)),
+                    listOf(OpcionGestion("Clientes", Icons.Filled.People, onClientes, clave = "gestion-clientes")),
                     margenLateral = 0.dp,
                 )
             }
@@ -237,6 +239,7 @@ internal fun FilaDeudor(deudor: Deudor, onClick: (() -> Unit)? = null) {
         tachado = false,
         cuando = deudor.desdeSegundos?.let { "Desde ${haceCuanto(it).lowercase()}" }.orEmpty(),
         onClick = onClick,
+        clave = if (onClick != null) "cliente-${deudor.clienteId}" else null,
     )
 }
 
@@ -251,9 +254,11 @@ private fun FilaResumen(
     tachado: Boolean,
     cuando: String,
     onClick: (() -> Unit)? = null,
+    /** Clave de la expansión hacia la pantalla que abre (ver [expandirDesde]). */
+    clave: String? = null,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.expandirDesde(clave, RoundedCornerShape(16.dp)).fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

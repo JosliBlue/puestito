@@ -162,11 +162,11 @@ fun PettyCashScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (semana != null) {
-                                Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
+                                Button(onClick = { dialogoCerrar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
                                     Text("Cerrar semana ${semana.numero}")
                                 }
                             }
-                            OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())) {
+                            OutlinedButton(onClick = { dialogoTerminar = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())) {
                                 Text("Terminar temporada")
                             }
                         }
@@ -340,7 +340,7 @@ private fun DialogoTerminarTemporada(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onConfirmar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Terminar temporada") } },
+        confirmButton = { TextButton(onClick = onConfirmar, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Terminar temporada") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }
@@ -367,7 +367,7 @@ private fun TarjetaAbrir(
             Button(
                 onClick = { onAbrir(fondo, inventario) },
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth())
+                modifier = Modifier.expresivo().then(Modifier.fillMaxWidth())
             ) { Text(boton) }
         }
     }
@@ -432,7 +432,7 @@ private fun DialogoCerrarSemana(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Cerrar semana") } },
+        confirmButton = { TextButton(onClick = { onConfirmar(contado, ahorros, inventario) }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Cerrar semana") } },
         dismissButton = { TextButton(onClick = onCerrar, modifier = Modifier.expresivo()) { Text("Cancelar") } },
     )
 }

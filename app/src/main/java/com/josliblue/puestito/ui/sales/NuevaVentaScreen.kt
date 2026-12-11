@@ -6,12 +6,6 @@ import com.josliblue.puestito.ui.common.expresivo
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,7 +78,6 @@ import com.josliblue.puestito.util.comoMoneda
 import com.josliblue.puestito.util.miniaturaCloudinary
 
 private val Redondeo = RoundedCornerShape(24.dp)
-private val RedondeoPresionado = RoundedCornerShape(12.dp)
 
 /**
  * Nueva venta, versión rápida: pantalla completa, sin buscador ni flecha (se sale con "atrás" del sistema).
@@ -168,8 +161,8 @@ fun NuevaVentaScreen(
                         // La vibración de "listo" llega con el aviso "Venta registrada" (o la de error si falla).
                         onClick = { viewModel.cobrarCon(FormaPago.EFECTIVO) },
                         enabled = hayAlgo,
-                        shapes = ButtonDefaults.shapes(shape = Redondeo, pressedShape = RedondeoPresionado),
-                        modifier = Modifier.expresivo(enabled = hayAlgo, escalar = false).then(Modifier.weight(1f).fillMaxHeight())
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.expresivo(enabled = hayAlgo).then(Modifier.weight(1f).fillMaxHeight())
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Vender", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -179,8 +172,8 @@ fun NuevaVentaScreen(
                     FilledTonalButton(
                         onClick = { hojaFiar = true },
                         enabled = hayAlgo,
-                        shapes = ButtonDefaults.shapes(shape = Redondeo, pressedShape = RedondeoPresionado),
-                        modifier = Modifier.expresivo(enabled = hayAlgo, escalar = false).then(Modifier.weight(1f).fillMaxHeight())
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.expresivo(enabled = hayAlgo).then(Modifier.weight(1f).fillMaxHeight())
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Fiar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -222,7 +215,7 @@ fun NuevaVentaScreen(
                 TextButton(onClick = {
                     viewModel.cancelarConfirmacion()
                     viewModel.cobrar(aunqueFalteStock = true)
-                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false)) { Text("Vender igual") }
+                }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo()) { Text("Vender igual") }
             },
             dismissButton = { TextButton(onClick = viewModel::cancelarConfirmacion, modifier = Modifier.expresivo()) { Text("Revisar") } },
         )
@@ -351,7 +344,7 @@ private fun CeldaProducto(
                 }
             }
             if (enCarrito) {
-                FilledTonalIconButton(onClick = onMenos, shapes = IconButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.align(Alignment.TopStart).padding(6.dp))) {
+                FilledTonalIconButton(onClick = onMenos, shapes = IconButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.align(Alignment.TopStart).padding(6.dp))) {
                     Icon(Icons.Filled.Remove, contentDescription = "Quitar uno")
                 }
                 Surface(
@@ -360,23 +353,12 @@ private fun CeldaProducto(
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        // El número sube al sumar y baja al restar.
-                        AnimatedContent(
-                            targetState = cantidad,
-                            transitionSpec = {
-                                val dir = if (targetState > initialState) 1 else -1
-                                (slideInVertically { h -> dir * h / 2 } + fadeIn()) togetherWith
-                                    (slideOutVertically { h -> -dir * h / 2 } + fadeOut())
-                            },
-                            label = "contador"
-                        ) { n ->
-                            Text(
-                                "$n",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        }
+                        Text(
+                            "$cantidad",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
                     }
                 }
             }
@@ -401,7 +383,7 @@ private fun HojaFiar(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            OutlinedButton(onClick = { dialogoNuevo = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo(escalar = false).then(Modifier.fillMaxWidth().padding(vertical = 8.dp))) {
+            OutlinedButton(onClick = { dialogoNuevo = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.expresivo().then(Modifier.fillMaxWidth().padding(vertical = 8.dp))) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Nuevo cliente")

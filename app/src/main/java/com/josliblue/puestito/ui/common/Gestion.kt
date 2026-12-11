@@ -29,7 +29,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** Un botón de la sección "GESTIÓN". */
-data class OpcionGestion(val titulo: String, val icono: ImageVector, val onClick: () -> Unit)
+data class OpcionGestion(
+    val titulo: String,
+    val icono: ImageVector,
+    val onClick: () -> Unit,
+    /** Clave de la expansión hacia la pantalla que abre (ver [expandirDesde]). */
+    val clave: String? = null,
+)
 
 /** Columnas de la fila de Gestión: con menos opciones, el resto queda vacío y los cuadros no se estiran. */
 private const val COLUMNAS_GESTION = 3
@@ -74,7 +80,9 @@ fun CuadroGestion(opcion: OpcionGestion, modifier: Modifier = Modifier) {
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
-        modifier = modifier.expresivo().then(Modifier.aspectRatio(1f))
+        modifier = modifier.expandirDesde(opcion.clave, RoundedCornerShape(20.dp))
+            .then(Modifier.expresivo())
+            .then(Modifier.aspectRatio(1f))
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(8.dp),
