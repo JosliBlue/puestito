@@ -17,6 +17,9 @@ local.properties
 
 google-services.json
 
+# Release artifacts
+/app/release/
+
 # Firebase
 firebase-debug.log
 firestore-debug.log
