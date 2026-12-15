@@ -16,7 +16,7 @@
 
 <br>
 
-<div align="center">
+<div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
 <a href="https://github.com/JosliBlue/puestito/releases/latest"><img src="https://img.shields.io/github/v/release/JosliBlue/puestito?style=for-the-badge&labelColor=0d1117" alt="Última versión" /></a>
   <a href="https://github.com/JosliBlue/puestito/releases/latest/download/puestito.apk">
     <img src="https://img.shields.io/badge/Descargar-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Puestito" />
