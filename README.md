@@ -3,7 +3,7 @@
   <div>
     <h1>Puestito</h1>
     <h3>Administrá tu negocio desde el celular</h3>
-    <p>Inventario, ventas, fiados y caja chica en una sola app para Android.</p>
+    <p>Inventario, ventas, fiados y contabilidad (caja chica) en una sola app para Android.</p>
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
       <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 12 o posterior" />
       <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin y Jetpack Compose" />

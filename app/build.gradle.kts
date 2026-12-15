@@ -1,8 +1,15 @@
+import java.util.Properties // NUEVO
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 
     id("com.google.gms.google-services")
+}
+
+val localProps = Properties().apply {
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
 android {
@@ -19,6 +26,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${localProps.getProperty("CLOUDINARY_CLOUD_NAME", "").trim()}\"")
+        buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${localProps.getProperty("CLOUDINARY_UPLOAD_PRESET", "").trim()}\"")
     }
 
     buildTypes {
@@ -34,8 +44,10 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // NUEVO
     }
 }
+
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
