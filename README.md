@@ -5,11 +5,22 @@
     <h3>Administrá tu negocio desde el celular</h3>
     <p>Inventario, ventas, fiados y contabilidad (caja chica) en una sola app para Android.</p>
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
       <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 12 o posterior" />
       <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin y Jetpack Compose" />
       <img src="https://img.shields.io/badge/Firebase-Auth%20%26%20Firestore-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase Authentication y Firestore" />
     </div>
   </div>
+</div>
+
+<br>
+
+<div align="center">
+<a href="https://github.com/JosliBlue/puestito/releases/latest"><img src="https://img.shields.io/github/v/release/JosliBlue/puestito?style=for-the-badge&labelColor=0d1117" alt="Última versión" /></a>
+  <a href="https://github.com/JosliBlue/puestito/releases/latest/download/puestito.apk">
+    <img src="https://img.shields.io/badge/Descargar-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Descargar el APK de Puestito" />
+  </a>
 </div>
 
 <br>
