@@ -80,3 +80,10 @@ Antes de distribuir la app:
 ```
 
 La configuración actual del proyecto todavía no define una firma release y `lintRelease` informa errores en la implementación de vibración. Resolvé ambos puntos antes de distribuir la app.
+
+## Datos y seguridad
+
+- Las reglas de `firestore.rules` limitan la lectura y escritura al UID autenticado. Las pruebas están en `firebase-tests/reglas.test.js`.
+- `google-services.json` se guarda localmente en `app/` y está excluido de Git.
+- Conserva el keystore y sus contraseñas fuera del repositorio.
+- Cloudinary usa un preset sin firma. Nunca incluyas el API Secret ni el API Key en la aplicación.

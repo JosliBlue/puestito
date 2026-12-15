@@ -39,7 +39,6 @@
 - **Compras y gastos:** registra compras por tienda y otros movimientos del negocio.
 - **Caja chica:** organiza temporadas y secciones, fondos iniciales, cierres y flujo de caja.
 - **Reportes:** facilita la consulta de movimientos y resultados.
-- **Fotos de productos:** carga imágenes a Cloudinary.
 - **Acceso con Google:** autentica la cuenta para acceder a los datos del negocio.
 
 <br>
@@ -55,7 +54,3 @@
 </div>
 
 <br>
-
-## Datos y seguridad
-
-Las reglas de Firestore limitan la lectura y escritura a los datos del usuario autenticado. La guía de configuración explica cómo preparar los servicios y mantener las credenciales fuera del repositorio.
